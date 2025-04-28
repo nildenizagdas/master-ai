@@ -1,0 +1,60 @@
+//
+// Created by t_beh on 24.04.2025.
+//
+
+#ifndef BOARD_HPP
+#define BOARD_HPP
+
+#include <map>
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+using Bitboard = uint64_t;
+
+inline std::map<uint8_t,char> columns = {
+   {0, 'A'}, {1, 'B'}, {2, 'C'}, {3, 'D'},
+   {4, 'E'}, {5, 'F'}, {6, 'G'}
+};
+
+struct Move {
+   uint8_t from_row, from_col;
+   uint8_t to_row, to_col;
+   uint8_t height; // 0 for guard
+
+   void print() const
+   {
+      std::cout << columns[from_col] << std::to_string(from_row+1) << "-" << columns[to_col] <<  std::to_string(to_row+1) << "\n" << std::endl;
+   }
+};
+
+
+class Board {
+public:
+   Board();
+
+
+   [[nodiscard]] uint8_t nFreeFields() const;
+   void setTower(uint8_t row, uint8_t column, uint8_t height, uint8_t player);
+   void setGuard(uint8_t row, uint8_t column, uint8_t player);
+
+   [[nodiscard]] bool isOccupied(int row, int col) const;
+   [[nodiscard]] bool isPathClear(uint8_t from_row, uint8_t from_col, uint8_t to_row, uint8_t to_col) const;
+   [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
+
+private:
+   // bitboard = 64 bit int -> each bit represents a field on the board so 64bit could store a 8x8 board
+   Bitboard towers = 0ULL;;
+   Bitboard guards = 0ULL;;
+   // 0 = player0, 1 = player1
+   Bitboard owner = 0ULL;;
+   std::array<uint8_t, 49> tower_heights{};
+
+   static void setBit(Bitboard& board, uint8_t row, uint8_t col);
+   static void clearBit(Bitboard& board, uint8_t row, uint8_t col);
+   static bool isBitSet(Bitboard board, uint8_t row, uint8_t col);
+};
+
+
+
+#endif //BOARD_HPP
