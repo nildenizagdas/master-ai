@@ -29,10 +29,14 @@ struct Move {
 };
 
 
-class Board {
+class Board
+{
 public:
    Board();
 
+   void startgame();
+   void midgame();
+   void endgame();
 
    [[nodiscard]] uint8_t nFreeFields() const;
    void setTower(uint8_t row, uint8_t column, uint8_t height, uint8_t player);
@@ -41,13 +45,20 @@ public:
    [[nodiscard]] bool isOccupied(int row, int col) const;
    [[nodiscard]] bool isPathClear(uint8_t from_row, uint8_t from_col, uint8_t to_row, uint8_t to_col) const;
    [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
+   [[nodiscard]] uint8_t isGameOver() const;
+   void makeMove(const Move& move, uint8_t player);
+   [[nodiscard]] Move nextMove(uint8_t player) const;
+   // nothing on the board
+   void clearBoard();
+
+
 
 private:
    // bitboard = 64 bit int -> each bit represents a field on the board so 64bit could store a 8x8 board
-   Bitboard towers = 0ULL;;
-   Bitboard guards = 0ULL;;
+   Bitboard towers = 0ULL;
+   Bitboard guards = 0ULL;
    // 0 = player0, 1 = player1
-   Bitboard owner = 0ULL;;
+   Bitboard owner = 0ULL;
    std::array<uint8_t, 49> tower_heights{};
 
    static void setBit(Bitboard& board, uint8_t row, uint8_t col);
