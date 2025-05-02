@@ -4,11 +4,52 @@
 #include "Board.hpp"
 #include <cmath>
 #include <random>
+#include <sstream>
+
+void Move::print() const
+{
+    std::cout << columns[from_col] << std::to_string(from_row+1) << "-" << columns[to_col] <<  std::to_string(to_row+1) << "-" << std::to_string(height) << std::endl;
+}
 
 Board::Board()
 {
     clearBoard();
     startgame();
+}
+
+void Board::print() const
+{
+    std::cout << "\n";
+
+    // rows
+    for (int row = 6; row >= 0; row--) {
+        std::cout << row+1 << " ";
+        for (int col = 0; col < 7; col++) {
+            const uint64_t pos = 1ULL << (row * 7 + col); // Bitposition für (row, col)
+
+            if (guards & pos) {
+                // guards
+                const bool isPlayer0 = !(owner & pos);
+                std::cout << (isPlayer0 ? " G0" : " G1") << "  ";
+            } else if (towers & pos) {
+                // towers
+                const bool isPlayer0 = !(owner & pos);
+                const uint8_t height = tower_heights[row * 7 + col];
+                std::cout << " T" << static_cast<int>(height) << (isPlayer0 ? "_0" : "_1");
+            } else {
+                // empty field
+                std::cout << "  .  ";
+            }
+        }
+        std::cout << "\n";
+    }
+
+    // column labels
+    std::cout << "    ";
+    for (int col = 0; col < 7; col++) {
+        std::cout << columns[col] << "    ";
+    }
+    std::cout << "\n\n";
 }
 
 void Board::startgame()
@@ -22,7 +63,7 @@ void Board::startgame()
     setTower(0, 5, 1, 0); // (F1)
     setTower(0, 6, 1, 0); // (G1)
 
-    // guard player0
+    // guard player0 (BLUE)
     setGuard(0, 3, 0); // (D1)
 
     // towers player1
@@ -34,7 +75,7 @@ void Board::startgame()
     setTower(6, 5, 1, 1); // (F7)
     setTower(6, 6, 1, 1); // (G7)
 
-    // guard player1
+    // guard player1 (RED)
     setGuard(6, 3, 1); // (D7)
 }
 
@@ -69,7 +110,7 @@ void Board::endgame()
     setGuard(0, 3, 0); // (D2)
 
     // towers player1
-    setTower(4, 3, 2, 1); // (D5)
+    setTower(4, 3, 7, 1); // (D5)
 
     // guard player1
     setGuard(6, 3, 1); // (D7)
@@ -122,6 +163,7 @@ void Board::setTower(const uint8_t row, const uint8_t column, const uint8_t heig
 // does not check for valid moves (better performance)
 void Board::setGuard(const uint8_t row, const uint8_t column, const uint8_t player) {
     setBit(guards, row, column);
+    tower_heights[row * 7 + column] = 0; // guard has no height
 
     if (player == 1) {
         setBit(owner, row, column);
@@ -175,18 +217,14 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
             if (isOccupied(row, col) && isBitSet(owner, row, col) == (player == 1)) {
                 piecesCount++;
                 const uint8_t index = row * 7 + col;
-                uint8_t maxHeight = tower_heights[index];
-                bool isGuard = false;
-                if(maxHeight == 0) {
-                    isGuard = true; // no moves for guards
-                    maxHeight = 1;
-                }
-                // moves depending on used tower height
-                for (uint8_t height = 1; height <= maxHeight; ++height) {
+                const uint8_t maxHeight = tower_heights[index];
 
-                    // check every direction
-                    for(const auto& dir : directions)
-                    {
+                // check every direction
+                for(const auto& dir : directions)
+                {
+                    // towers
+                    for (uint8_t height = 1; height <= maxHeight; ++height) {
+
                         // target field coordinates
                         const int8_t to_row = row + height * dir[0];
                         const int8_t to_col = col + height * dir[1];
@@ -198,16 +236,19 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
                                 const bool target_is_guard = isBitSet(guards, to_row, to_col);
                                 const bool target_owner = isBitSet(owner, to_row, to_col);
 
+
+
+
                                 // empty field
                                 if (!target_is_tower && !target_is_guard) {
                                     moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
                                 }
                                 // tower of the same player
-                                else if (target_is_tower && target_owner == (player == 1) && isGuard == false) {
+                                else if (target_is_tower && target_owner == (player == 1)) {
                                     moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
                                 }
                                 // enemy tower with smaller or euqal size (except guard who captures everything)
-                                else if (target_is_tower && target_owner != (player == 1) && (height >= tower_heights[target_index] || isGuard == true)) {
+                                else if (target_is_tower && target_owner != (player == 1) && (height >= tower_heights[target_index])) {
                                     moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
                                 }
                                 // enemy guard
@@ -219,6 +260,26 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
                                     break;
                                 }
                             }
+                        }
+                    }
+
+                    // guards
+                    if (maxHeight == 0)
+                    {
+                        // target field coordinates
+                        const int8_t to_row = row + dir[0];
+                        const int8_t to_col = col + dir[1];
+                        // check if target field is in bounds
+                        if (to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7)
+                        {
+                            const bool target_is_tower = isBitSet(towers, to_row, to_col);
+                            const bool target_owner = isBitSet(owner, to_row, to_col);
+
+                            if(target_is_tower && target_owner == (player == 1))
+                            {
+                                continue;
+                            }
+                            moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), 0});
                         }
                     }
                 }
@@ -244,12 +305,14 @@ uint8_t Board::isGameOver() const
     }
 
     // guard field of player 1 was captured by player 0s guard
-    if (isBitSet(owner, 3, 6) == false || isBitSet(guards, 3, 6) == true) {
+    if (isBitSet(owner, 6, 3) == false && isBitSet(guards, 6, 3) == true) {
+        // std::cout << "isBitSet(owner, 6, 3) == " << isBitSet(owner, 6, 3) << std::endl;
+        // std::cout << "isBitSet(guards, 6, 3) == " << isBitSet(guards, 6, 3) << std::endl;
         return 0; // player 0 wins
     }
 
     // guard field of player 0 was captured by player 1s guard
-    if (isBitSet(owner, 3, 0) == true || isBitSet(guards, 3, 0) == true) {
+    if (isBitSet(owner, 0, 3) == true && isBitSet(guards, 0, 3) == true) {
         return 1; // player 1 wins
     }
 
@@ -288,5 +351,114 @@ void Board::clearBoard()
     guards = 0ULL;
     owner = 0ULL;
     tower_heights.fill(0);
+}
+
+// parse FEN string and set the board accordingly
+void Board::parseFEN(const std::string& fen)
+{
+    clearBoard();
+
+    std::istringstream iss(fen);
+    std::string row_str;
+    int row = 0;
+
+    // rows are separated by '/'
+    while (std::getline(iss, row_str, '/') && row < 7) {
+        int col = 0;
+        for (size_t i = 0; i < row_str.length() && col < 7; ++i) {
+            if (const char c = row_str[i]; std::isdigit(c)) {
+                // empty fields
+                const int empty_count = c - '0';
+                if (empty_count < 1 || empty_count > 7 || col + empty_count > 7) {
+                    throw std::invalid_argument("Ungültige Anzahl leerer Felder in FEN");
+                }
+                col += empty_count;
+            } else if (c == 'R' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
+                // red guard (player 0)
+                setGuard(6 - row, col, 1); // Zeile umkehren: row -> 6-row
+                ++col;
+                ++i; // skip 'G'
+            } else if (c == 'B' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
+                // blue guard (player 1)
+                setGuard(6 - row, col, 0); // Zeile umkehren: row -> 6-row
+                ++col;
+                ++i; // skip 'G'
+            } else if ((c == 'r' || c == 'b') && i + 1 < row_str.length() && std::isdigit(row_str[i + 1])) {
+                // tower (r for red, b for blue)
+                const uint8_t height = row_str[i + 1] - '0';
+                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // Zeile umkehren: row -> 6-row
+                ++col;
+                ++i;
+            } else {
+                throw std::invalid_argument("Ungültiges Zeichen in FEN: " + std::string(1, c));
+            }
+        }
+        if (col != 7) {
+            throw std::invalid_argument("Ungültige Zeilenlänge in FEN-Zeile " + std::to_string(row));
+        }
+        ++row;
+    }
+
+    if (row != 7) {
+        throw std::invalid_argument("FEN enthält nicht genau 7 Zeilen");
+    }
+}
+
+// parse moves from a string (e.g. "D5-C5-2,D5-D6-1")
+std::vector<Move> Board::parseMoves(const std::string& moves)
+{
+    std::vector<Move> result;
+    std::istringstream iss(moves);
+    std::string move_str;
+
+    // parse moves separated by ','
+    while (std::getline(iss, move_str, ',')) {
+        // remove leading and trailing whitespace
+        move_str.erase(0, move_str.find_first_not_of(' '));
+        move_str.erase(move_str.find_last_not_of(' ') + 1);
+
+        if (move_str.empty()) continue; // skip empty moves
+
+        // check for valid format (e.g. "D5-C5-2")
+        const size_t dash1 = move_str.find('-');
+        const size_t dash2 = move_str.find('-', dash1 + 1);
+        if (dash1 == std::string::npos || (dash2 == std::string::npos && move_str.size() > 5)) {
+            throw std::invalid_argument("Ungültiges Zugformat: " + move_str);
+        }
+
+        // parse start (e.g. "D5")
+        if (dash1 < 2 || move_str[0] < 'A' || move_str[0] > 'G' || move_str[1] < '1' || move_str[1] > '7') {
+            throw std::invalid_argument("Ungültige Startkoordinaten: " + move_str);
+        }
+        const uint8_t from_col = move_str[0] - 'A'; // A=0, B=1, ..., G=6
+        const uint8_t from_row = move_str[1] - '1'; // 1=0, 2=1, ..., 7=6
+
+        // parse target (e.g. "C5")
+        std::string target = move_str.substr(dash1 + 1, dash2 == std::string::npos ? std::string::npos : dash2 - dash1 - 1);
+        if (target.size() != 2 || target[0] < 'A' || target[0] > 'G' || target[1] < '1' || target[1] > '7') {
+            throw std::invalid_argument("Ungültige Zielkoordinaten: " + move_str);
+        }
+        const uint8_t to_col = target[0] - 'A';
+        const uint8_t to_row = target[1] - '1';
+
+        // parse height (if present)
+        uint8_t height = 0; // guard
+        if (dash2 != std::string::npos) {
+            std::string height_str = move_str.substr(dash2 + 1);
+            try {
+                height = std::stoi(height_str);
+                if (height < 1 || height > 9) {
+                    throw std::invalid_argument("Ungültige Turmhöhe: " + height_str);
+                }
+            } catch (const std::exception&) {
+                throw std::invalid_argument("Ungültige Turmhöhe: " + height_str);
+            }
+        }
+
+        // add move to result
+        result.push_back({from_row, from_col, to_row, to_col, height});
+    }
+
+    return result;
 }
 

@@ -1,16 +1,26 @@
 #include <chrono>
 #include <iostream>
 #include "Board.hpp"
-
+#include "main.hpp"
 
 
 
 int main()
 {
-    std::cout << "Starte KI..." << std::endl;
+    Board board;
+
+    // AIvsAI();
+    benchmark();
+
+    return 0;
+}
+
+void benchmark()
+{
+    std::cout << "Starte KI Benchmark..." << std::endl;
 
     Board board;
-    Move move;
+    Move move{};
 
     ////////////////////////////
     // Startstellung
@@ -30,6 +40,7 @@ int main()
     duration = duration / 10; // average over 10 runs (100000 / 10 = 10000)
 
     std::cout << "10000 Zuege fuer Startstellung in " << duration.count() << " Mikrosekunden berechnet." << std::endl;
+    board.print();
 
     ////////////////////////////
     /// Midgamestellung
@@ -48,6 +59,8 @@ int main()
     duration = duration / 10; // average over 10 runs (100000 / 10 = 10000)
 
     std::cout << "10000 Zuege fuer Midgamestellung in " << duration.count() << " Mikrosekunden berechnet." << std::endl;
+    board.print();
+
 
     ////////////////////////////
     /// Endgamestellung
@@ -66,7 +79,38 @@ int main()
     duration = duration / 10; // average over 10 runs (100000 / 10 = 10000)
 
     std::cout << "10000 Zuege fuer Endgamestellung in " << duration.count() << " Mikrosekunden berechnet." << std::endl;
-
-
-    return 0;
+    board.print();
 }
+
+void AIvsAI()
+{
+    Board board;{}
+    Move move{};
+    int i = 0;
+
+    std::cout << "Starte Spiel KI vs KI..." << std::endl;
+    std::cout << "Startposition:" << std::endl;
+    board.print();
+    std::cout << "Spieler 0 beginnt." << std::endl;
+
+    while (board.isGameOver() == 2)
+    {
+        move = board.nextMove(0);
+        board.makeMove(move, 0);
+        board.print();
+
+        move = board.nextMove(1);
+        board.makeMove(move, 1);
+        board.print();
+        i++;
+    }
+    if(board.isGameOver() == 0) {
+        std::cout << "Spieler 0 gewinnt nach " << i << " Zuegen" << std::endl;
+    } else if(board.isGameOver() == 1) {
+        std::cout << "Spieler 1 gewinnt nach " << i << " Zuegen" << std::endl;
+    } else {
+        // should never happen
+        std::cout << "Unentschieden!" << std::endl;
+    }
+}
+
