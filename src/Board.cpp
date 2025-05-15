@@ -136,6 +136,16 @@ uint8_t Board::nFreeFields() const {
     return 49 - __builtin_popcountll(towers | guards);
 }
 
+// number of pieces on the board per player
+constexpr uint8_t Board::pieceCount(const uint8_t player) const
+{
+    if (player == 0) {
+        return __builtin_popcountll((guards | towers) & ~owner);
+    }
+    return __builtin_popcountll((guards | towers) & owner);
+
+}
+
 // sets a tower wherever you want
 // does not check for valid moves (better performance)
 void Board::setTower(const uint8_t row, const uint8_t column, const uint8_t height, const uint8_t player) {
@@ -199,95 +209,121 @@ bool Board::isPathClear(const uint8_t from_row, const uint8_t from_col, const ui
     return true;
 }
 
-// TODO : optimise guard moves
 // retuns all possible moves for a player (see Move struct in Board.hpp)
+// does only work if the player has a guard!! Else it might crash
 std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
 {
     // list of moves
     std::vector<Move> moves;
     constexpr int8_t directions[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}; // right, left, down, up
+    Bitboard t;
+    Bitboard g;
 
-    uint8_t piecesCount = 0;
+    if(player == 0) {
+        t = towers & ~owner;
+        g = guards & ~owner;
+    } else {
+        t = towers & owner;
+        g = guards & owner;
+    }
 
-    // iterate over all fields
-    for (uint8_t row = 0; row < 7; ++row) {
-        for (uint8_t col = 0; col < 7; ++col) {
+    // as long as there are 1s (towers)
+    while(t)
+    {
+        // position of last set bit
+        int index = __builtin_ctzll(t);
+        //delete last set bit
+        t &= t - 1;
+        const uint8_t row = index / 7;
+        const uint8_t col = index % 7;
+        const uint8_t maxHeight = tower_heights[index];
 
-            // search for pieces of the specific player
-            if (isOccupied(row, col) && isBitSet(owner, row, col) == (player == 1)) {
-                piecesCount++;
-                const uint8_t index = row * 7 + col;
-                const uint8_t maxHeight = tower_heights[index];
+        // check every direction
+        for(const auto& dir : directions)
+        {
+            for (uint8_t height = 1; height <= maxHeight; ++height)
+            {
+                // target field coordinates
+                const int8_t to_row = row + height * dir[0];
+                const int8_t to_col = col + height * dir[1];
 
-                // check every direction
-                for(const auto& dir : directions)
+                // check if target field is not in bounds
+                if ( !(to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7))
                 {
-                    // towers
-                    for (uint8_t height = 1; height <= maxHeight; ++height) {
+                    // next moves in this direction will also be out of bounds
+                    break;
+                }
 
-                        // target field coordinates
-                        const int8_t to_row = row + height * dir[0];
-                        const int8_t to_col = col + height * dir[1];
-                        // check if target field is in bounds
-                        if (to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7) {
-                            if (isPathClear(row, col, to_row, to_col)) {
-                                const uint8_t target_index = to_row * 7 + to_col;
-                                const bool target_is_tower = isBitSet(towers, to_row, to_col);
-                                const bool target_is_guard = isBitSet(guards, to_row, to_col);
-                                const bool target_owner = isBitSet(owner, to_row, to_col);
+                const uint8_t target_index = to_row * 7 + to_col;
+                const bool target_is_tower = isBitSet(towers, to_row, to_col);
+                const bool target_is_guard = isBitSet(guards, to_row, to_col);
+                const bool target_owner = isBitSet(owner, to_row, to_col);
 
+                /* if statement for every possibility, even if there would be no move (like own guard).
+                 * This is because a tower cannot jump over pieces. The if statement breaks the loop
+                 * because the tower cannot move further in this direction anyways.
+                 */
 
-
-
-                                // empty field
-                                if (!target_is_tower && !target_is_guard) {
-                                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
-                                }
-                                // tower of the same player
-                                else if (target_is_tower && target_owner == (player == 1)) {
-                                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
-                                }
-                                // enemy tower with smaller or euqal size (except guard who captures everything)
-                                else if (target_is_tower && target_owner != (player == 1) && (height >= tower_heights[target_index])) {
-                                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
-                                }
-                                // enemy guard
-                                else if (target_is_guard && target_owner != (player == 1)) {
-                                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
-                                }
-                                if(piecesCount >= 8) {
-                                    // each player has max 8 pieces, no need to check further
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    // guards
-                    if (maxHeight == 0)
-                    {
-                        // target field coordinates
-                        const int8_t to_row = row + dir[0];
-                        const int8_t to_col = col + dir[1];
-                        // check if target field is in bounds
-                        if (to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7)
-                        {
-                            const bool target_is_tower = isBitSet(towers, to_row, to_col);
-                            const bool target_owner = isBitSet(owner, to_row, to_col);
-
-                            if(target_is_tower && target_owner == (player == 1))
-                            {
-                                continue;
-                            }
-                            moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), 0});
-                        }
-                    }
+                // empty field
+                if (!target_is_tower && !target_is_guard) {
+                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
+                }
+                // tower of the same player
+                else if (target_is_tower && target_owner == (player == 1)) {
+                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
+                    break;
+                }
+                // enemy tower with smaller or euqal size
+                else if (target_is_tower && target_owner != (player == 1) && (height >= tower_heights[target_index])) {
+                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
+                    break;
+                }
+                // enemy tower with greater size (no move)
+                else if (target_is_tower && target_owner != (player == 1) && (height < tower_heights[target_index])) {
+                    break;
+                }
+                // own guard (no move)
+                else if (target_is_guard && target_owner == (player == 1)) {
+                    break;
+                }
+                // enemy guard
+                else if (target_is_guard && target_owner != (player == 1)) {
+                    moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
+                    break;
                 }
             }
         }
     }
+
+    //guard
+    int guardIndex = __builtin_ctzll(g);
+    const uint8_t row = guardIndex / 7;
+    const uint8_t col = guardIndex % 7;
+
+    // check every direction
+    for(const auto& dir : directions)
+    {
+        // target field coordinates
+        const int8_t to_row = row + dir[0];
+        const int8_t to_col = col + dir[1];
+
+        // check if target field is not in bounds
+        if ( !(to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7))
+        {
+            continue;
+        }
+        const bool target_is_tower = isBitSet(towers, to_row, to_col);
+        const bool target_owner = isBitSet(owner, to_row, to_col);
+
+        if(target_is_tower && target_owner == (player == 1))
+        {
+            continue;
+        }
+        moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), 0});
+    }
     return moves;
 }
+
 
 uint8_t Board::isGameOver() const
 {
@@ -332,9 +368,9 @@ void Board::makeMove(const Move& move, const uint8_t player)
 }
 
 
-Move Board::nextMove(const uint8_t player) const
+Move Board::randomNextMove(const uint8_t player) const
 {
-    std::vector<Move> moves = getPossibleMoves(player);
+    const std::vector<Move> moves = getPossibleMoves(player);
 
     // initialise random number generator for move selection (I think its fast)
     static std::mt19937 rng(std::random_device{}());

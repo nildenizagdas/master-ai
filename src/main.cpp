@@ -7,7 +7,6 @@
 
 int main()
 {
-    Board board;
 
     // AIvsAI();
     benchmark();
@@ -30,7 +29,7 @@ void benchmark()
 
     for (int i = 0; i < 100000; i++)
     {
-        move = board.nextMove(0);
+        move = board.randomNextMove(0);
     }
 
     auto end = std::chrono::high_resolution_clock::now();
@@ -52,7 +51,7 @@ void benchmark()
     start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < 100000; i++)
     {
-        move = board.nextMove(0);
+        move = board.randomNextMove(0);
     }
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
@@ -72,7 +71,7 @@ void benchmark()
     start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < 100000; i++)
     {
-        move = board.nextMove(0);
+        move = board.randomNextMove(0);
     }
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
@@ -95,11 +94,11 @@ void AIvsAI()
 
     while (board.isGameOver() == 2)
     {
-        move = board.nextMove(0);
+        move = board.randomNextMove(0);
         board.makeMove(move, 0);
         board.print();
 
-        move = board.nextMove(1);
+        move = board.randomNextMove(1);
         board.makeMove(move, 1);
         board.print();
         i++;

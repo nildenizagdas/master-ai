@@ -12,6 +12,7 @@
 #include <vector>
 using Bitboard = uint64_t;
 
+// map for letter column notation
 inline std::map<uint8_t,char> columns = {
    {0, 'A'}, {1, 'B'}, {2, 'C'}, {3, 'D'},
    {4, 'E'}, {5, 'F'}, {6, 'G'}
@@ -23,11 +24,12 @@ struct Move {
    uint8_t height; // 0 for guard
 
    void print() const;
+
+   // comparisons == and < for sorting
    bool operator==(const Move& other) const {
       return from_row == other.from_row && from_col == other.from_col &&
              to_row == other.to_row && to_col == other.to_col && height == other.height;
    }
-
    bool operator<(const Move& other) const {
       return std::tie(from_row, from_col, to_row, to_col, height) <
              std::tie(other.from_row, other.from_col, other.to_row, other.to_col, other.height);
@@ -47,6 +49,7 @@ public:
    void endgame();
 
    [[nodiscard]] uint8_t nFreeFields() const;
+   [[nodiscard]] constexpr uint8_t pieceCount(uint8_t player) const;
    void setTower(uint8_t row, uint8_t column, uint8_t height, uint8_t player);
    void setGuard(uint8_t row, uint8_t column, uint8_t player);
 
@@ -55,7 +58,7 @@ public:
    [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
    [[nodiscard]] uint8_t isGameOver() const;
    void makeMove(const Move& move, uint8_t player);
-   [[nodiscard]] Move nextMove(uint8_t player) const;
+   [[nodiscard]] Move randomNextMove(uint8_t player) const;
    // nothing on the board
    void clearBoard();
    void parseFEN(const std::string& fen);

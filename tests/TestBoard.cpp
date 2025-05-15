@@ -23,7 +23,7 @@ protected:
 // test for getPossibleMoves
 TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
     std::vector<Move> moves = board.getPossibleMoves(0);
-    board.print();
+    // board.print();
     ASSERT_FALSE(moves.empty()) << "Spieler 0 sollte Züge haben";
 
     // check if all moves are valid
@@ -32,6 +32,7 @@ TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
         EXPECT_LE(move.from_row, 6) << "Ungültige from_row";
         EXPECT_GE(move.from_col, 0) << "Ungültige from_col";
         EXPECT_LE(move.from_col, 6) << "Ungültige from_col";
+        // move.print();
         EXPECT_TRUE(board.isPathClear(move.from_row, move.from_col, move.to_row, move.to_col))
             << "Pfad sollte frei sein";
     }
@@ -40,16 +41,16 @@ TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
 TEST_F(BoardTest, GetPossibleMovesTestFEN)
 {
     board.parseFEN("3RG3/7/3r73/7/3b73/7/3BG3");
-    // board.print();
+    board.print();
     std::vector<Move> expectedMoves = Board::parseMoves("D5-C5-1, D5-B5-2, D5-A5-3, D5-D6-1, D5-E5-1, D5-F5-2, D5-G5-3, D5-D4-1, D7-C7, D7-E7, D7-D6");
     std::vector<Move> moves = board.getPossibleMoves(1);
     std::sort(moves.begin(), moves.end());
     std::sort(expectedMoves.begin(), expectedMoves.end());
 
-    // for(Move move : moves) {
-    //     std::cout << "Move: ";
-    //     move.print();
-    // }
+    for(Move move : moves) {
+        std::cout << "Move: ";
+        move.print();
+    }
 
     ASSERT_EQ(moves.size(), expectedMoves.size()) << "Anzahl der Züge stimmt nicht überein";
     ASSERT_EQ(moves, expectedMoves) << "Züge stimmen nicht überein";
