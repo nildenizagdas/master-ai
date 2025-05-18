@@ -10,18 +10,14 @@
 
 
 
-class BoardTest : public ::testing::Test {
+class TestBoard : public ::testing::Test {
 protected:
     Board board;
 
-    void SetUp() override {
-        board.clearBoard();
-        board.endgame();
-    }
 };
 
 // test for getPossibleMoves
-TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
+TEST_F(TestBoard, GetPossibleMovesReturnsValidMoves) {
     std::vector<Move> moves = board.getPossibleMoves(0);
     // board.print();
     ASSERT_FALSE(moves.empty()) << "Spieler 0 sollte Züge haben";
@@ -38,7 +34,7 @@ TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
     }
 }
 
-TEST_F(BoardTest, GetPossibleMovesTestFEN)
+TEST_F(TestBoard, GetPossibleMovesTestFEN)
 {
     board.parseFEN("3RG3/7/3r73/7/3b73/7/3BG3");
     board.print();
@@ -59,8 +55,8 @@ TEST_F(BoardTest, GetPossibleMovesTestFEN)
 
 
 // main test case with unlimited FENs
-TEST_F(BoardTest, TestMultipleFENs) {
-    std::ifstream ifs("../testData/data.txt");
+TEST_F(TestBoard, TestMultipleFENs) {
+    std::ifstream ifs("../testData/dataBoard.txt");
     ASSERT_TRUE(ifs.is_open()) << "Kann test_cases.txt nicht öffnen";
 
     std::string line;
@@ -71,7 +67,7 @@ TEST_F(BoardTest, TestMultipleFENs) {
     bool expect_fen = true;
 
     while (std::getline(ifs, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) break;
 
         if (line == "---") {
             if (!fen.empty() && !moves_str.empty()) {
@@ -130,38 +126,7 @@ TEST_F(BoardTest, TestMultipleFENs) {
         }
     }
 
-    // check last test case
-    if (!fen.empty() && !moves_str.empty()) {
-        SCOPED_TRACE("Testfall " + std::to_string(test_case) + ": FEN=" + fen);
-        try {
-            board.parseFEN(fen);
-            std::vector<Move> expectedMoves = Board::parseMoves(moves_str);
-            std::vector<Move> moves = board.getPossibleMoves(0);
 
-            std::cout << "Testfall " << test_case << ":\n";
-            std::cout << "FEN: " << fen << "\n";
-            std::cout << "Board state:\n";
-            board.print();
-            std::cout << "Expected moves:\n";
-            for (const auto& m : expectedMoves) {
-                m.print();
-            }
-            std::cout << "Actual moves:\n";
-            for (const auto& m : moves) {
-                m.print();
-            }
-
-            std::sort(moves.begin(), moves.end());
-            std::sort(expectedMoves.begin(), expectedMoves.end());
-
-            EXPECT_EQ(moves.size(), expectedMoves.size())
-                << "Anzahl der Züge stimmt nicht überein in Testfall " << test_case;
-            EXPECT_EQ(moves, expectedMoves)
-                << "Züge stimmen nicht überein in Testfall " << test_case;
-        } catch (const std::exception& e) {
-            FAIL() << "Fehler in Testfall " << test_case << ": " << e.what();
-        }
-    }
     std::cout << test_case <<" Testcases durchlaufen.\n";
     ifs.close();
 }

@@ -324,7 +324,11 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     return moves;
 }
 
-
+/* check if the game is over
+ 0 = player 0 wins
+ 1 = player 1 wins
+ 2 = game is not over
+ */
 uint8_t Board::isGameOver() const
 {
     // player 0s guard was captured
@@ -356,14 +360,19 @@ uint8_t Board::isGameOver() const
 }
 
 // does not check for valid moves (better performance)
-void Board::makeMove(const Move& move, const uint8_t player)
+void Board::doMove(const Move& move, const uint8_t player)
 {
-    if(move.height == 0) {
+
+    if(move.height > 0) {
+        const uint8_t fromIndex = move.from_row * 7 + move.from_col;
+        tower_heights[fromIndex] = tower_heights[fromIndex] - move.height;
+        if (tower_heights[fromIndex] == 0) {
+            clearBit(towers, move.from_row, move.from_col);
+        }
+        setTower(move.to_row, move.to_col, move.height, player);
+    } else {
         clearBit(guards, move.from_row, move.from_col);
         setGuard(move.to_row, move.to_col, player);
-    } else {
-        clearBit(towers, move.from_row, move.from_col);
-        setTower(move.to_row, move.to_col, move.height, player);
     }
 }
 
@@ -496,5 +505,43 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
     }
 
     return result;
+}
+
+
+void Board::undoBoardChange(BoardChange& change) {
+    change.move.reverse();
+    doMove(change.move, change.player);
+
+    // restore captured guard
+    if (change.capturedGuard) {
+        setGuard(change.move.from_row, change.move.from_col, !change.player);
+    }
+
+    // restore captured tower
+    if (change.capturedTower) {
+        setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
+    }
+}
+
+BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
+{
+    BoardChange change{};
+    change.move = move;
+    change.player = player;
+    change.capturedGuard = false;
+    change.capturedTower = false;
+    change.captured_height = 0;
+
+    // check for captured pieces
+    if (isBitSet(owner, move.to_row, move.to_col) != (player == 1) && isOccupied(move.to_row, move.to_col)) {
+        if (isBitSet(guards, move.to_row, move.to_col)) {
+            change.capturedGuard = true;
+        } else {
+            change.capturedTower = true;
+            change.captured_height = tower_heights[move.to_row * 7 + move.to_col];
+        }
+    }
+    doMove(move, player);
+    return change;
 }
 

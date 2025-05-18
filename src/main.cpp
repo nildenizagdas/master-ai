@@ -2,15 +2,23 @@
 #include <iostream>
 #include "Board.hpp"
 #include "main.hpp"
-
+#include "MasterAI.hpp"
 
 
 int main()
 {
 
-    // AIvsAI();
-    benchmark();
+    // AIvsAI();{
+    // benchmark();
 
+    Board board;
+    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3");
+    board.print();
+    std::cout << board.getPossibleMoves(1).size() << std::endl;
+    const NegamaxResult result = startNegamax(board, 1, 5);
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << "Score: " << result.score << std::endl;
     return 0;
 }
 
@@ -95,11 +103,11 @@ void AIvsAI()
     while (board.isGameOver() == 2)
     {
         move = board.randomNextMove(0);
-        board.makeMove(move, 0);
+        board.doMove(move, 0);
         board.print();
 
         move = board.randomNextMove(1);
-        board.makeMove(move, 1);
+        board.doMove(move, 1);
         board.print();
         i++;
     }

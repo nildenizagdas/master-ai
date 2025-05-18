@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(Master_AI
         src/main.cpp
         src/Board.cpp
-        include/main.hpp
+        src/MasterAI.cpp
 )
 
 target_include_directories(Master_AI PRIVATE ${CMAKE_SOURCE_DIR}/include)
@@ -28,6 +28,8 @@ FetchContent_MakeAvailable(googletest)
 add_executable(TestMaster_AI
         tests/TestBoard.cpp
         src/Board.cpp
+        tests/TestMasterAI.cpp
+        src/MasterAI.cpp
 )
 
 target_link_libraries(TestMaster_AI PRIVATE gtest gtest_main)
