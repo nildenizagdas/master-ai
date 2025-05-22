@@ -175,6 +175,10 @@ void Board::setGuard(const uint8_t row, const uint8_t column, const uint8_t play
     setBit(guards, row, column);
     tower_heights[row * 7 + column] = 0; // guard has no height
 
+    // there cannot be a tower on the same field as a tower
+    clearBit(towers, row, column);
+
+
     if (player == 1) {
         setBit(owner, row, column);
     } else {
@@ -215,7 +219,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
 {
     // list of moves
     std::vector<Move> moves;
-    constexpr int8_t directions[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}; // right, left, down, up
+    constexpr int8_t directions[4][2] = {{0, 1},  {1, 0}, {0, -1}, {-1, 0}}; // right, down, left, up
     Bitboard t;
     Bitboard g;
 
@@ -231,7 +235,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     while(t)
     {
         // position of last set bit
-        int index = __builtin_ctzll(t);
+        const int index = __builtin_ctzll(t);
         //delete last set bit
         t &= t - 1;
         const uint8_t row = index / 7;
@@ -296,7 +300,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     }
 
     //guard
-    int guardIndex = __builtin_ctzll(g);
+    const int guardIndex = __builtin_ctzll(g);
     const uint8_t row = guardIndex / 7;
     const uint8_t col = guardIndex % 7;
 
@@ -507,22 +511,6 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
     return result;
 }
 
-
-void Board::undoBoardChange(BoardChange& change) {
-    change.move.reverse();
-    doMove(change.move, change.player);
-
-    // restore captured guard
-    if (change.capturedGuard) {
-        setGuard(change.move.from_row, change.move.from_col, !change.player);
-    }
-
-    // restore captured tower
-    if (change.capturedTower) {
-        setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
-    }
-}
-
 BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
 {
     BoardChange change{};
@@ -544,4 +532,45 @@ BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
     doMove(move, player);
     return change;
 }
+
+
+void Board::undoBoardChange(BoardChange& change) {
+    change.move.reverse();
+    doMove(change.move, change.player);
+
+    // restore captured guard
+    if (change.capturedGuard) {
+        setGuard(change.move.from_row, change.move.from_col, !change.player);
+    }
+
+    // restore captured tower
+    if (change.capturedTower) {
+        setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
+    }
+}
+
+int32_t Board::evaluate(const uint8_t player) const
+{
+    int32_t score = 0;
+    Bitboard playerTowers = towers & (player == 1 ? owner : ~owner);
+    const Bitboard enemyTowers = towers & (player == 0 ? owner : ~owner);
+    score += __builtin_popcountll(playerTowers) * 100; // 100 points per tower
+    score -= __builtin_popcountll(enemyTowers) * 100; // -100 points per enemy tower
+
+    while (playerTowers)
+    {
+        const int index = __builtin_ctzll(playerTowers);
+        playerTowers &= playerTowers - 1;
+        score += tower_heights[index] * 10; // 10 points per height
+    }
+
+    // bonus if player has more possible moves than enemy (mobility and center control)
+    const int playerMoveCount = getPossibleMoves(player).size()*10;
+    const int enemyMoveCount = getPossibleMoves(!player).size()*10;
+    score += playerMoveCount - enemyMoveCount;
+
+    return score;
+}
+
+
 

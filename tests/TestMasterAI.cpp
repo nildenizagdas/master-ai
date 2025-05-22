@@ -40,8 +40,13 @@ TEST_F(TestMasterAI, TestNegamax) {
                     board.parseFEN(fen);
                     board.print();
                     std::vector<Move> expectedBestMove = Board::parseMoves(moves_str);
-                    NegamaxResult result = startNegamax(board, player, 5);
+                    SearchResult result = searchBestMove(board, player, 200000, 1, 5);
                     Move bestMove = result.bestMove;
+                    bestMove.print();
+
+
+                    ASSERT_EQ(result.complete, true)
+                        << "Suchvorgang wurde nicht vollständig abgeschlossen in Testfall " << test_case;
 
                     EXPECT_EQ(bestMove, expectedBestMove[0])
                         << "Züge stimmen nicht überein in Testfall " << test_case;

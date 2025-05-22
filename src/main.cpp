@@ -9,22 +9,74 @@ int main()
 {
 
     // AIvsAI();{
-    // benchmark();
+    // benchmarkRandom();
 
+    negamaxVsAlphabeta();
+    // benchmarkEvaluate();
+
+    return 0;
+}
+void negamaxVsAlphabeta()
+{
     Board board;
-    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3");
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
     board.print();
-    std::cout << board.getPossibleMoves(1).size() << std::endl;
-    const NegamaxResult result = startNegamax(board, 1, 5);
+    std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
+    std::cout << std::endl;
+    std::cout << "Negamax:" << std::endl;
+    auto start = std::chrono::high_resolution_clock::now();
+    const SearchResult result = searchBestMove(board, 1, 3000, 1);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Bester Zug: ";
     result.bestMove.print();
     std::cout << "Score: " << result.score << std::endl;
-    return 0;
+    std::cout << "Dauer: " << duration << std::endl;
+    std::cout << std::endl;
+    std::cout << std::endl;
+
+
+    std::cout << "AlphaBeta:" << std::endl;
+    start = std::chrono::high_resolution_clock::now();
+    const SearchResult result2 = searchBestMove(board, 1, 3000, 0);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Bester Zug: ";
+    result2.bestMove.print();
+    std::cout << "Score: " << result2.score << std::endl;
+    std::cout << "Dauer: " << duration << std::endl;
 }
 
-void benchmark()
+
+void benchmarkEvaluate()
 {
-    std::cout << "Starte KI Benchmark..." << std::endl;
+    Board board;
+    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3");
+    int32_t score = 0;
+    auto start = std::chrono::high_resolution_clock::now();
+
+    for(int i = 0; i < 10000; i++) {
+        score = board.evaluate(1);
+    }
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "Dauer für 10000 Wdh. auf Stellung 1: " << duration <<  std::endl;
+
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
+    start = std::chrono::high_resolution_clock::now();
+    for(int i = 0; i < 10000; i++) {
+        score = board.evaluate(1);
+    }
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "Dauer für 10000 Wdh. auf Stellung 2: " << duration <<  std::endl;
+}
+
+
+
+void benchmarkRandom()
+{
+    std::cout << "Starte KI Benchmark Random..." << std::endl;
 
     Board board;
     Move move{};
