@@ -398,6 +398,70 @@ void Board::clearBoard()
     tower_heights.fill(0);
 }
 
+//IMPLEMENTATION for Gameserver.cpp
+std::string Board::toFEN() const 
+{
+    std::string fen;
+    const char* playerChars = "rb"; // r=Rot (Spieler 1), b=Blau (Spieler 0)
+
+    for (int row = 6; row >= 0; --row) 
+    { // FEN beginnt mit Reihe 7 (unten)
+        int emptyCount = 0;
+
+        for (int col = 0; col < 7; ++col) 
+        {
+            const uint64_t pos = 1ULL << (row * 7 + col);
+
+            if (isBitSet(guards, row, col)) 
+            {
+                // Guard (RG oder BG)
+                if (emptyCount > 0) 
+                {
+                    fen += std::to_string(emptyCount);
+                    emptyCount = 0;
+                }
+                fen += (isBitSet(owner, row, col) ? "RG" : "BG");
+            } 
+            else if (isBitSet(towers, row, col)) 
+            {
+                // Tower (r oder b + Höhe)
+                if (emptyCount > 0) 
+                {
+                    fen += std::to_string(emptyCount);
+                    emptyCount = 0;
+                }
+                fen += playerChars[isBitSet(owner, row, col) ? 1 : 0];
+                fen += std::to_string(tower_heights[row * 7 + col]);
+            } 
+            else 
+            {
+                // Leeres Feld
+                emptyCount++;
+            }
+        }
+
+        // Leere Felder am Zeilenende hinzufügen
+        if (emptyCount > 0) 
+        {
+            fen += std::to_string(emptyCount);
+        }
+
+        // Zeilenumbruch (außer nach der letzten Zeile)
+        if (row > 0) 
+        {
+            fen += '/';
+        }
+    }
+
+    // Aktueller Spieler (0=Blau, 1=Rot) - hier einfach hartkodiert, falls nötig
+    fen += " b"; // oder " r", falls Spieler 1 am Zug ist (müsste im GameServer verwaltet werden)
+
+    return fen;
+}
+//IMPLEMENTATION for Gameserver.cpp
+
+
+
 // parse FEN string and set the board accordingly
 void Board::parseFEN(const std::string& fen)
 {
