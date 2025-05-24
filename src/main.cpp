@@ -10,9 +10,10 @@ int main()
 
     // AIvsAI();{
     // benchmark();
+    // testFEN();
 
     Board board;
-    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3");
+    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3 b");
     board.print();
     std::cout << board.getPossibleMoves(1).size() << std::endl;
     const NegamaxResult result = startNegamax(board, 1, 5);
@@ -120,4 +121,33 @@ void AIvsAI()
         std::cout << "Unentschieden!" << std::endl;
     }
 }
+
+////////////////////////////
+    /// GameServer Integration 
+    ////////////////////////////
+
+void testFEN() 
+{
+    Board board;
+    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3 b");
+    std::string fen = board.toFEN();
+    std::cout << "Original FEN: 3RG3/7/3r23/7/3b13/2r11r12/3BG3 b" << std::endl;
+    std::cout << "Generated FEN: " << fen << std::endl;
+
+    // Parse the generated FEN back and compare
+    Board board2;
+    board2.parseFEN(fen);
+    std::string fen2 = board2.toFEN();
+    std::cout << "Re-parsed FEN: " << fen2 << std::endl;
+
+    if (fen == fen2) 
+    {
+        std::cout << "✅ FEN round-trip test passed!" << std::endl;
+    } 
+    else 
+    {
+        std::cout << "❌ FEN round-trip test failed!" << std::endl;
+    }
+}
+
 
