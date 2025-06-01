@@ -12,6 +12,7 @@
 #include <vector>
 using Bitboard = uint64_t;
 
+// map for letter column notation
 inline std::map<uint8_t,char> columns = {
    {0, 'A'}, {1, 'B'}, {2, 'C'}, {3, 'D'},
    {4, 'E'}, {5, 'F'}, {6, 'G'}
@@ -23,22 +24,41 @@ struct Move {
    uint8_t height; // 0 for guard
 
    void print() const;
+   void reverse() {
+      std::swap(from_row, to_row);
+      std::swap(from_col, to_col);
+   }
+
+   // comparisons == and < for sorting
    bool operator==(const Move& other) const {
       return from_row == other.from_row && from_col == other.from_col &&
              to_row == other.to_row && to_col == other.to_col && height == other.height;
    }
 
    bool operator<(const Move& other) const {
-      return std::tie(from_row, from_col, to_row, to_col, height) <
-             std::tie(other.from_row, other.from_col, other.to_row, other.to_col, other.height);
+      if (from_row != other.from_row) return from_row < other.from_row;
+      if (from_col != other.from_col) return from_col < other.from_col;
+      if (to_row != other.to_row) return to_row < other.to_row;
+      if (to_col != other.to_col) return to_col < other.to_col;
+      return height < other.height;
    }
 
+};
+
+// a boardChange consists of a move, the corresponding player and possibly a captured piece
+struct BoardChange {
+   Move move;
+   bool capturedGuard;
+   bool capturedTower;
+   uint8_t captured_height;
+   uint8_t player;
 };
 
 
 class Board
 {
 public:
+
    Board();
    void print() const;
 
@@ -47,6 +67,7 @@ public:
    void endgame();
 
    [[nodiscard]] uint8_t nFreeFields() const;
+   [[nodiscard]] constexpr uint8_t pieceCount(uint8_t player) const;
    void setTower(uint8_t row, uint8_t column, uint8_t height, uint8_t player);
    void setGuard(uint8_t row, uint8_t column, uint8_t player);
 
@@ -54,14 +75,18 @@ public:
    [[nodiscard]] bool isPathClear(uint8_t from_row, uint8_t from_col, uint8_t to_row, uint8_t to_col) const;
    [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
    [[nodiscard]] uint8_t isGameOver() const;
-   void makeMove(const Move& move, uint8_t player);
-   [[nodiscard]] Move nextMove(uint8_t player) const;
-   // nothing on the board
+   void doMove(const Move& move, uint8_t player);
+   [[nodiscard]] Move randomNextMove(uint8_t player) const;
    void clearBoard();
    void parseFEN(const std::string& fen);
    [[nodiscard]] static std::vector<Move> parseMoves(const std::string& moves) ;
 
+   [[nodiscard]] BoardChange makeBoardChange(const Move& move, uint8_t player);
+   void undoBoardChange(BoardChange& change);
+   [[nodiscard]] int32_t evaluate(uint8_t player) const;
 
+   bool operator==(const Board& other) const;
+   bool operator!=(const Board& other) const { return !(*this == other); }
 
 private:
    // bitboard = 64 bit int -> each bit represents a field on the board so 64bit could store a 8x8 board
@@ -69,6 +94,8 @@ private:
    Bitboard guards = 0ULL;
    // 0 = player0 (BLUE), 1 = player1 (RED)
    Bitboard owner = 0ULL;
+
+   // index = row * 7 + column
    std::array<uint8_t, 49> tower_heights{};
 
    static void setBit(Bitboard& board, uint8_t row, uint8_t col);

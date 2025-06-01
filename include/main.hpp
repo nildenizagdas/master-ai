@@ -6,9 +6,10 @@
 #define MAIN_HPP
 
 int main();
-void benchmark();
+void benchmarkRandom();
 void AIvsAI();
-
+void negamaxVsAlphabeta();
+void benchmarkEvaluate();
 
 #endif //MAIN_HPP
 
