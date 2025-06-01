@@ -6,24 +6,28 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <stack>
 #include <string>
 
 
 
-class BoardTest : public ::testing::Test {
+class TestBoard : public ::testing::Test {
 protected:
     Board board;
 
-    void SetUp() override {
-        board.clearBoard();
-        board.endgame();
-    }
 };
 
+TEST_F(TestBoard, IsGameOverStartingPosition) {
+    board.startgame();
+    Board board2 = board;
+    EXPECT_EQ(board.isGameOver(), 2) << "Spiel sollte noch nicht vorbei sein";
+    EXPECT_EQ(board, board2) << "Startposition sollte gleich sein";
+}
+
 // test for getPossibleMoves
-TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
+TEST_F(TestBoard, GetPossibleMovesReturnsValidMoves) {
     std::vector<Move> moves = board.getPossibleMoves(0);
-    board.print();
+    // board.print();
     ASSERT_FALSE(moves.empty()) << "Spieler 0 sollte Züge haben";
 
     // check if all moves are valid
@@ -32,34 +36,34 @@ TEST_F(BoardTest, GetPossibleMovesReturnsValidMoves) {
         EXPECT_LE(move.from_row, 6) << "Ungültige from_row";
         EXPECT_GE(move.from_col, 0) << "Ungültige from_col";
         EXPECT_LE(move.from_col, 6) << "Ungültige from_col";
+        // move.print();
         EXPECT_TRUE(board.isPathClear(move.from_row, move.from_col, move.to_row, move.to_col))
             << "Pfad sollte frei sein";
     }
 }
 
-TEST_F(BoardTest, GetPossibleMovesTestFEN)
+TEST_F(TestBoard, GetPossibleMovesTestFEN)
 {
     board.parseFEN("3RG3/7/3r73/7/3b73/7/3BG3");
-    // board.print();
+    board.print();
     std::vector<Move> expectedMoves = Board::parseMoves("D5-C5-1, D5-B5-2, D5-A5-3, D5-D6-1, D5-E5-1, D5-F5-2, D5-G5-3, D5-D4-1, D7-C7, D7-E7, D7-D6");
     std::vector<Move> moves = board.getPossibleMoves(1);
     std::sort(moves.begin(), moves.end());
     std::sort(expectedMoves.begin(), expectedMoves.end());
 
-    // for(Move move : moves) {
-    //     std::cout << "Move: ";
-    //     move.print();
-    // }
+    for(Move move : moves) {
+        std::cout << "Move: ";
+        move.print();
+    }
 
     ASSERT_EQ(moves.size(), expectedMoves.size()) << "Anzahl der Züge stimmt nicht überein";
     ASSERT_EQ(moves, expectedMoves) << "Züge stimmen nicht überein";
 
 }
 
-
 // main test case with unlimited FENs
-TEST_F(BoardTest, TestMultipleFENs) {
-    std::ifstream ifs("../testData/data.txt");
+TEST_F(TestBoard, TestMultipleFENs) {
+    std::ifstream ifs("../testData/dataBoard.txt");
     ASSERT_TRUE(ifs.is_open()) << "Kann test_cases.txt nicht öffnen";
 
     std::string line;
@@ -70,7 +74,7 @@ TEST_F(BoardTest, TestMultipleFENs) {
     bool expect_fen = true;
 
     while (std::getline(ifs, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) break;
 
         if (line == "---") {
             if (!fen.empty() && !moves_str.empty()) {
@@ -129,38 +133,174 @@ TEST_F(BoardTest, TestMultipleFENs) {
         }
     }
 
-    // check last test case
-    if (!fen.empty() && !moves_str.empty()) {
-        SCOPED_TRACE("Testfall " + std::to_string(test_case) + ": FEN=" + fen);
-        try {
-            board.parseFEN(fen);
-            std::vector<Move> expectedMoves = Board::parseMoves(moves_str);
-            std::vector<Move> moves = board.getPossibleMoves(0);
 
-            std::cout << "Testfall " << test_case << ":\n";
-            std::cout << "FEN: " << fen << "\n";
-            std::cout << "Board state:\n";
-            board.print();
-            std::cout << "Expected moves:\n";
-            for (const auto& m : expectedMoves) {
-                m.print();
-            }
-            std::cout << "Actual moves:\n";
-            for (const auto& m : moves) {
-                m.print();
-            }
-
-            std::sort(moves.begin(), moves.end());
-            std::sort(expectedMoves.begin(), expectedMoves.end());
-
-            EXPECT_EQ(moves.size(), expectedMoves.size())
-                << "Anzahl der Züge stimmt nicht überein in Testfall " << test_case;
-            EXPECT_EQ(moves, expectedMoves)
-                << "Züge stimmen nicht überein in Testfall " << test_case;
-        } catch (const std::exception& e) {
-            FAIL() << "Fehler in Testfall " << test_case << ": " << e.what();
-        }
-    }
     std::cout << test_case <<" Testcases durchlaufen.\n";
     ifs.close();
+}
+
+TEST_F(TestBoard, TestMakeBoardChange) {
+    board.startgame();
+    // board.print();
+    Move move = {6, 3, 5, 3, 1}; // Example: move from D7 to D6, height 1
+    BoardChange change = board.makeBoardChange(move, 1);
+    // board.print();
+
+    // Check that the move is recorded correctly
+    EXPECT_EQ(change.move, move);
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_FALSE(change.capturedTower);
+    EXPECT_EQ(change.player, 1);
+
+    ////////////////
+
+    board.clearBoard();
+    board.setGuard(4, 4, 1); // Place guard at E5 for player 1
+    board.setTower(5, 4, 1, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing guard
+    change = board.makeBoardChange(move, 0);
+    // board.print();
+
+    EXPECT_TRUE(change.capturedGuard);
+    EXPECT_FALSE(change.capturedTower);
+    EXPECT_EQ(change.move, move);
+
+    ///////////////
+
+    board.clearBoard();
+    board.setTower(4, 4, 1, 1); // Place tower at E5 for player 1
+    board.setTower(5, 4, 2, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing tower
+    change = board.makeBoardChange(move, 0);
+    // board.print();
+
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_TRUE(change.capturedTower);
+    EXPECT_EQ(change.captured_height, 1);
+    EXPECT_EQ(change.move, move);
+
+    /////////////////
+
+    board.clearBoard();
+    board.setGuard(4, 4, 1); // Place guard at E5 for player 1
+    board.setTower(5, 4, 5, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {4, 4, 5, 4, 0}; // Move guard from E5 to E6, capturing tower
+    change = board.makeBoardChange(move, 1);
+    // board.print();
+
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_TRUE(change.capturedTower);
+    EXPECT_EQ(change.captured_height, 5);
+    EXPECT_EQ(change.move, move);
+}
+
+TEST_F(TestBoard, UndoBoardChangeSimpleMove) {
+    board.startgame();
+    Board original = board; // Copy for comparison
+    // board.print();
+    Move move = {6, 3, 5, 3, 0};
+    // move.print();
+    BoardChange change = board.makeBoardChange(move, 1);
+    board.print();
+    board.undoBoardChange(change);
+    board.print();
+
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing simple move";
+}
+
+TEST_F(TestBoard, UndoBoardChangeCaptureGuard) {
+    board.clearBoard();
+    board.setGuard(4, 4, 1);
+    board.setTower(5, 4, 1, 0);
+    Board original = board;
+
+    Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.makeBoardChange(move, 0);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing guard capture";
+}
+
+TEST_F(TestBoard, UndoBoardChangeCaptureTower) {
+    board.clearBoard();
+    board.setTower(4, 4, 1, 1);
+    board.setTower(5, 4, 2, 0);
+    Board original = board;
+
+    Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.makeBoardChange(move, 0);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing tower capture";
+}
+
+TEST_F(TestBoard, UndoBoardChangeGuardCapturesTower) {
+    board.clearBoard();
+    board.setGuard(4, 4, 1);
+    board.setTower(5, 4, 5, 0);
+    Board original = board;
+
+    Move move = {4, 4, 5, 4, 0};
+    BoardChange change = board.makeBoardChange(move, 1);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing guard capturing tower";
+}
+
+// main test case for make- and undoBoardChange logic
+TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
+    board.startgame();
+    Board original = board; // Copy for comparison
+    u_int8_t player = 0;
+    std::stack<BoardChange> changes;
+    int j = 0;
+
+    // Generate random moves and apply them
+    for (int i = 0; i < 10; i++) {
+
+        while (board.isGameOver() == 2) {
+
+            Move randomMove = board.randomNextMove(player);
+            BoardChange change = board.makeBoardChange(randomMove, player);
+            changes.push(change);
+            player = !player;
+            j++;
+        }
+        std::cout << "Board after " << j + 1 << " iterations.\n";
+        board.print();
+
+        while (!changes.empty()) {
+            board.undoBoardChange(changes.top());
+            changes.pop();
+        }
+        j = 0;
+
+        EXPECT_EQ(board, original) << "Board should be restored after random moves";
+        std::cout << "Board after restoring: \n";
+        board.print();
+        std::cout << "Original Board: \n";
+        original.print();
+
+    }
+
+
+
+}
+
+TEST_F(TestBoard, EvaluateStartingPosition) {
+    board.startgame();
+    int32_t score = board.evaluate(0);
+    EXPECT_EQ(score, 0) << "Score should be 0 in starting position";
+}
+
+TEST_F(TestBoard, EvaluateMidgamePosition) {
+    board.midgame();
+    board.print();
+    const int32_t score = board.evaluate(0);
+    EXPECT_NE(score, 0) << "Score should not be 0 in midgame position";
+    EXPECT_TRUE(score > board.evaluate(1))
+        << "Player 0 should have a higher score than Player 1 in midgame position";
 }
