@@ -40,9 +40,10 @@ TEST_F(TestMasterAI, TestNegamax) {
                     board.parseFEN(fen);
                     board.print();
                     std::vector<Move> expectedBestMove = Board::parseMoves(moves_str);
-                    SearchResult result = searchBestMove(board, player, 200000, 1, 5);
+                    SearchResult result = searchBestMove(board, player, 2000000, 1, 5);
                     Move bestMove = result.bestMove;
                     bestMove.print();
+                    std::cout <<"Score: " << result.score << std::endl;
 
 
                     ASSERT_EQ(result.complete, true)

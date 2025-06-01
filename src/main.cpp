@@ -11,11 +11,21 @@ int main()
     // AIvsAI();{
     // benchmarkRandom();
 
-    negamaxVsAlphabeta();
+    // negamaxVsAlphabeta();
     // benchmarkEvaluate();
 
+    Board board;
+
+    board.parseFEN("4BG2/2RG2r11/5b11/7/7/7/7");
+    board.print();
+    SearchResult result = searchBestMove(board, 0, 2000000, 1, 3);
+    Move bestMove = result.bestMove;
+    bestMove.print();
+    std::cout<< static_cast<int>(bestMove.to_row) << static_cast<int>(bestMove.to_col) << std::endl;
+    std::cout <<"Score: " << result.score << std::endl;
     return 0;
 }
+
 void negamaxVsAlphabeta()
 {
     Board board;
@@ -25,7 +35,7 @@ void negamaxVsAlphabeta()
     std::cout << std::endl;
     std::cout << "Negamax:" << std::endl;
     auto start = std::chrono::high_resolution_clock::now();
-    const SearchResult result = searchBestMove(board, 1, 3000, 1);
+    const SearchResult result = searchBestMove(board, 1, 6000, 1);
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Bester Zug: ";
@@ -34,11 +44,11 @@ void negamaxVsAlphabeta()
     std::cout << "Dauer: " << duration << std::endl;
     std::cout << std::endl;
     std::cout << std::endl;
-
+    board.print();
 
     std::cout << "AlphaBeta:" << std::endl;
     start = std::chrono::high_resolution_clock::now();
-    const SearchResult result2 = searchBestMove(board, 1, 3000, 0);
+    const SearchResult result2 = searchBestMove(board, 1, 600, 0);
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Bester Zug: ";
@@ -46,7 +56,6 @@ void negamaxVsAlphabeta()
     std::cout << "Score: " << result2.score << std::endl;
     std::cout << "Dauer: " << duration << std::endl;
 }
-
 
 void benchmarkEvaluate()
 {
@@ -71,8 +80,6 @@ void benchmarkEvaluate()
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "Dauer für 10000 Wdh. auf Stellung 2: " << duration <<  std::endl;
 }
-
-
 
 void benchmarkRandom()
 {
@@ -151,16 +158,13 @@ void AIvsAI()
     std::cout << "Startposition:" << std::endl;
     board.print();
     std::cout << "Spieler 0 beginnt." << std::endl;
-
+    uint8_t player = 0;
     while (board.isGameOver() == 2)
     {
-        move = board.randomNextMove(0);
-        board.doMove(move, 0);
+        move = board.randomNextMove(player);
+        board.doMove(move, player);
         board.print();
-
-        move = board.randomNextMove(1);
-        board.doMove(move, 1);
-        board.print();
+        player = !player;
         i++;
     }
     if(board.isGameOver() == 0) {

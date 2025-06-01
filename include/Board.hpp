@@ -34,9 +34,13 @@ struct Move {
       return from_row == other.from_row && from_col == other.from_col &&
              to_row == other.to_row && to_col == other.to_col && height == other.height;
    }
+
    bool operator<(const Move& other) const {
-      return std::tie(from_row, from_col, to_row, to_col, height) <
-             std::tie(other.from_row, other.from_col, other.to_row, other.to_col, other.height);
+      if (from_row != other.from_row) return from_row < other.from_row;
+      if (from_col != other.from_col) return from_col < other.from_col;
+      if (to_row != other.to_row) return to_row < other.to_row;
+      if (to_col != other.to_col) return to_col < other.to_col;
+      return height < other.height;
    }
 
 };
@@ -81,7 +85,8 @@ public:
    void undoBoardChange(BoardChange& change);
    [[nodiscard]] int32_t evaluate(uint8_t player) const;
 
-
+   bool operator==(const Board& other) const;
+   bool operator!=(const Board& other) const { return !(*this == other); }
 
 private:
    // bitboard = 64 bit int -> each bit represents a field on the board so 64bit could store a 8x8 board

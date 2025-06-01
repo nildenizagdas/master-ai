@@ -8,6 +8,8 @@
 
 #include <atomic>
 #include <limits>
+#include <stop_token>
+#include <thread>
 
 #include "Board.hpp"
 #include <vector>
@@ -32,11 +34,10 @@ struct NegamaxNode {
     uint8_t player;
     uint32_t depth;
     BoardChange boardChange;
-
 };
 
 
-struct ALphaBetaNode {
+struct AlphaBetaNode {
     Move bestMove;
     bool isRoot;
     std::vector<Move> possibleMoves;
@@ -57,8 +58,8 @@ SearchResult startAlphaBeta(Board& board, uint8_t startPlayer, uint32_t maxDepth
 /// @param function 0 = alpha-beta, 1 = negamax
 /// @param maxDepth maximum depth (TEST ONLY)
 SearchResult searchBestMove(Board& board, uint8_t startPlayer, uint32_t timeLimitMs = 3000, uint8_t function = 0, uint32_t maxDepth = UINT32_MAX);
-void searchThread(SearchResult& result,  Board& board, uint8_t startPlayer,  const std::atomic<bool>& killSwitch, uint8_t function,  uint32_t maxDepth);
 
+void killerClock(uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch);
 
 
 #endif //MASTERAI_HPP

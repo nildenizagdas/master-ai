@@ -13,7 +13,6 @@ void Move::print() const
 
 Board::Board()
 {
-    clearBoard();
     startgame();
 }
 
@@ -25,7 +24,7 @@ void Board::print() const
     for (int row = 6; row >= 0; row--) {
         std::cout << row+1 << " ";
         for (int col = 0; col < 7; col++) {
-            const uint64_t pos = 1ULL << (row * 7 + col); // Bitposition für (row, col)
+            const uint64_t pos = 1ULL << (row * 7 + col); // bit position for (row, col)
 
             if (guards & pos) {
                 // guards
@@ -35,7 +34,7 @@ void Board::print() const
                 // towers
                 const bool isPlayer0 = !(owner & pos);
                 const uint8_t height = tower_heights[row * 7 + col];
-                std::cout << " T" << static_cast<int>(height) << (isPlayer0 ? "_0" : "_1");
+                std::cout << " T" << (isPlayer0 ? "0_" : "1_") << static_cast<int>(height);
             } else {
                 // empty field
                 std::cout << "  .  ";
@@ -54,6 +53,8 @@ void Board::print() const
 
 void Board::startgame()
 {
+    clearBoard();
+
     // towers player0
     setTower(0, 0, 1, 0); // (A1)
     setTower(0, 1, 1, 0); // (B1)
@@ -82,6 +83,8 @@ void Board::startgame()
 // uses FEN: 4RG2/4r12/1b21b23/2r22r21/5b21/3BGb12/7 b
 void Board::midgame()
 {
+    clearBoard();
+
     // towers player0
     setTower(4, 1, 2, 0); // (B5)
     setTower(4, 3, 2, 0); // (D5)
@@ -103,6 +106,8 @@ void Board::midgame()
 // uses FEN: 3RG3/7/3r73/7/3b73/7/3BG3 r
 void Board::endgame()
 {
+    clearBoard();
+
     // towers player0
     setTower(2, 3, 7, 0); // (D3)
 
@@ -536,6 +541,7 @@ BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
 
 void Board::undoBoardChange(BoardChange& change) {
     change.move.reverse();
+
     doMove(change.move, change.player);
 
     // restore captured guard
@@ -547,30 +553,50 @@ void Board::undoBoardChange(BoardChange& change) {
     if (change.capturedTower) {
         setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
     }
+
+    // unreverse move for testing
+    change.move.reverse();
 }
 
-int32_t Board::evaluate(const uint8_t player) const
+int32_t Board::evaluate(uint8_t player) const
 {
     int32_t score = 0;
-    Bitboard playerTowers = towers & (player == 1 ? owner : ~owner);
-    const Bitboard enemyTowers = towers & (player == 0 ? owner : ~owner);
-    score += __builtin_popcountll(playerTowers) * 100; // 100 points per tower
-    score -= __builtin_popcountll(enemyTowers) * 100; // -100 points per enemy tower
+    Bitboard player1Towers = towers & owner;
+    Bitboard player0Towers = towers & ~owner;
 
-    while (playerTowers)
+    // maximizing
+    while (player1Towers)
     {
-        const int index = __builtin_ctzll(playerTowers);
-        playerTowers &= playerTowers - 1;
-        score += tower_heights[index] * 10; // 10 points per height
+        const int index = __builtin_ctzll(player1Towers);
+        player1Towers &= player1Towers - 1;
+        score += tower_heights[index] * 100; // 10 points per height
+    }
+
+    // minimizing
+    while (player0Towers)
+    {
+        const int index = __builtin_ctzll(player0Towers);
+        player0Towers &= player0Towers - 1;
+        score -= tower_heights[index] * 100; // -10 points per enemy height
     }
 
     // bonus if player has more possible moves than enemy (mobility and center control)
-    const int playerMoveCount = getPossibleMoves(player).size()*10;
-    const int enemyMoveCount = getPossibleMoves(!player).size()*10;
-    score += playerMoveCount - enemyMoveCount;
+    const int player1MoveCount = getPossibleMoves(1).size()*10;
+    const int player0MoveCount = getPossibleMoves(0).size()*10;
+    score += player1MoveCount - player0MoveCount;
 
-    return score;
+    return player ? score : -score; // return score for player 1, negative for player 0
 }
+
+bool Board::operator==(const Board &other) const {
+    return (owner && towers) == (other.owner && other.towers) &&
+        (~owner && towers) == (~other.owner && other.towers) &&
+        (owner && guards) == (other.owner && other.guards) &&
+        (~owner && guards) == (~other.owner && other.guards) &&
+        std::equal(std::begin(tower_heights), std::end(tower_heights), std::begin(other.tower_heights));
+}
+
+
 
 
 
