@@ -6,6 +6,7 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <stack>
 #include <string>
 
 
@@ -15,6 +16,13 @@ protected:
     Board board;
 
 };
+
+TEST_F(TestBoard, IsGameOverStartingPosition) {
+    board.startgame();
+    Board board2 = board;
+    EXPECT_EQ(board.isGameOver(), 2) << "Spiel sollte noch nicht vorbei sein";
+    EXPECT_EQ(board, board2) << "Startposition sollte gleich sein";
+}
 
 // test for getPossibleMoves
 TEST_F(TestBoard, GetPossibleMovesReturnsValidMoves) {
@@ -52,7 +60,6 @@ TEST_F(TestBoard, GetPossibleMovesTestFEN)
     ASSERT_EQ(moves, expectedMoves) << "Züge stimmen nicht überein";
 
 }
-
 
 // main test case with unlimited FENs
 TEST_F(TestBoard, TestMultipleFENs) {
@@ -129,4 +136,171 @@ TEST_F(TestBoard, TestMultipleFENs) {
 
     std::cout << test_case <<" Testcases durchlaufen.\n";
     ifs.close();
+}
+
+TEST_F(TestBoard, TestMakeBoardChange) {
+    board.startgame();
+    // board.print();
+    Move move = {6, 3, 5, 3, 1}; // Example: move from D7 to D6, height 1
+    BoardChange change = board.makeBoardChange(move, 1);
+    // board.print();
+
+    // Check that the move is recorded correctly
+    EXPECT_EQ(change.move, move);
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_FALSE(change.capturedTower);
+    EXPECT_EQ(change.player, 1);
+
+    ////////////////
+
+    board.clearBoard();
+    board.setGuard(4, 4, 1); // Place guard at E5 for player 1
+    board.setTower(5, 4, 1, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing guard
+    change = board.makeBoardChange(move, 0);
+    // board.print();
+
+    EXPECT_TRUE(change.capturedGuard);
+    EXPECT_FALSE(change.capturedTower);
+    EXPECT_EQ(change.move, move);
+
+    ///////////////
+
+    board.clearBoard();
+    board.setTower(4, 4, 1, 1); // Place tower at E5 for player 1
+    board.setTower(5, 4, 2, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing tower
+    change = board.makeBoardChange(move, 0);
+    // board.print();
+
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_TRUE(change.capturedTower);
+    EXPECT_EQ(change.captured_height, 1);
+    EXPECT_EQ(change.move, move);
+
+    /////////////////
+
+    board.clearBoard();
+    board.setGuard(4, 4, 1); // Place guard at E5 for player 1
+    board.setTower(5, 4, 5, 0); // Place tower at E6 for player 0
+    // board.print();
+    move = {4, 4, 5, 4, 0}; // Move guard from E5 to E6, capturing tower
+    change = board.makeBoardChange(move, 1);
+    // board.print();
+
+    EXPECT_FALSE(change.capturedGuard);
+    EXPECT_TRUE(change.capturedTower);
+    EXPECT_EQ(change.captured_height, 5);
+    EXPECT_EQ(change.move, move);
+}
+
+TEST_F(TestBoard, UndoBoardChangeSimpleMove) {
+    board.startgame();
+    Board original = board; // Copy for comparison
+    // board.print();
+    Move move = {6, 3, 5, 3, 0};
+    // move.print();
+    BoardChange change = board.makeBoardChange(move, 1);
+    board.print();
+    board.undoBoardChange(change);
+    board.print();
+
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing simple move";
+}
+
+TEST_F(TestBoard, UndoBoardChangeCaptureGuard) {
+    board.clearBoard();
+    board.setGuard(4, 4, 1);
+    board.setTower(5, 4, 1, 0);
+    Board original = board;
+
+    Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.makeBoardChange(move, 0);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing guard capture";
+}
+
+TEST_F(TestBoard, UndoBoardChangeCaptureTower) {
+    board.clearBoard();
+    board.setTower(4, 4, 1, 1);
+    board.setTower(5, 4, 2, 0);
+    Board original = board;
+
+    Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.makeBoardChange(move, 0);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing tower capture";
+}
+
+TEST_F(TestBoard, UndoBoardChangeGuardCapturesTower) {
+    board.clearBoard();
+    board.setGuard(4, 4, 1);
+    board.setTower(5, 4, 5, 0);
+    Board original = board;
+
+    Move move = {4, 4, 5, 4, 0};
+    BoardChange change = board.makeBoardChange(move, 1);
+    board.undoBoardChange(change);
+
+    EXPECT_EQ(board, original) << "Board should be restored after undoing guard capturing tower";
+}
+
+// main test case for make- and undoBoardChange logic
+TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
+    board.startgame();
+    Board original = board; // Copy for comparison
+    u_int8_t player = 0;
+    std::stack<BoardChange> changes;
+    int j = 0;
+
+    // Generate random moves and apply them
+    for (int i = 0; i < 10; i++) {
+
+        while (board.isGameOver() == 2) {
+
+            Move randomMove = board.randomNextMove(player);
+            BoardChange change = board.makeBoardChange(randomMove, player);
+            changes.push(change);
+            player = !player;
+            j++;
+        }
+        std::cout << "Board after " << j + 1 << " iterations.\n";
+        board.print();
+
+        while (!changes.empty()) {
+            board.undoBoardChange(changes.top());
+            changes.pop();
+        }
+        j = 0;
+
+        EXPECT_EQ(board, original) << "Board should be restored after random moves";
+        std::cout << "Board after restoring: \n";
+        board.print();
+        std::cout << "Original Board: \n";
+        original.print();
+
+    }
+
+
+
+}
+
+TEST_F(TestBoard, EvaluateStartingPosition) {
+    board.startgame();
+    int32_t score = board.evaluate(0);
+    EXPECT_EQ(score, 0) << "Score should be 0 in starting position";
+}
+
+TEST_F(TestBoard, EvaluateMidgamePosition) {
+    board.midgame();
+    board.print();
+    const int32_t score = board.evaluate(0);
+    EXPECT_NE(score, 0) << "Score should not be 0 in midgame position";
+    EXPECT_TRUE(score > board.evaluate(1))
+        << "Player 0 should have a higher score than Player 1 in midgame position";
 }

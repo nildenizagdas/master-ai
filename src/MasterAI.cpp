@@ -1,140 +1,345 @@
 #include "MasterAI.hpp"
+
+#include <chrono>
 #include <climits>
 #include <stack>
 #include <iostream>
+#include <thread>
 #include <vector>
 
 
 
-// AI generated todolist: (wtf?)
-//TODO : implement alpha beta pruning
-//TODO : implement transposition table
+// DEADLINE: 21.05.25
+//TODO : implement alpha beta pruning Til
+//TODO : implement time management Til
+//TODO : Gameserveranbindung Ipek
+//TODO : Präsentation Andi
+//TODO : Benchmarks Til
+//TODO : Screencasts Til
+
+// DEADLINE: 08.06.25
+//TODO : implement transposition table Andi
+//TODO : implement aspiration windows Nildeniz
+//TODO : implement move ordering Ipek
+//TODO : Refactoring + Testcases Til
+
+
+// i.a. later
 //TODO : implement iterative deepening
 //TODO : implement quiescence search
-//TODO : implement move ordering
 //TODO : implement killer move heuristic
 //TODO : implement null move pruning
 //TODO : implement late move reduction
-//TODO : implement aspiration search
 //TODO : implement principal variation search
 //TODO : implement Monte Carlo Tree Search
 //TODO : implement neural network evaluation
 //TODO : implement endgame tablebase
 //TODO : implement opening book
-//TODO : implement time management
 //TODO : implement parallel search
-//TODO : implement multi-threading
 //TODO : implement distributed search
-
-
 //TODO : improve possibleMoves() usage e.g. via caching
-// player 1 always maximizer
-NegamaxResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_t maxDepth) {
-    std::vector<uint64_t> nodesPerDepth;
-    std::stack<Node> nodeStack;
-    std::stack<BoardChange> boardChangesStack;
+
+
+SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
+    const std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
+    std::stack<NegamaxNode> nodeStack;
 
     // push the root node
-    nodeStack.push({startPlayer == 1 ? INT32_MIN : INT32_MAX, {}, true, board.getPossibleMoves(startPlayer), 0, startPlayer, 0});
-    nodesPerDepth.push_back(1);
-
-    NegamaxResult result{startPlayer == 1 ? INT32_MIN : INT32_MAX, {}};
-
-
+    nodeStack.push({
+        INT32_MIN,
+        {},
+        true,
+        board.getPossibleMoves(startPlayer),
+        0,
+        startPlayer,
+        0,
+        {}
+    });
+    SearchResult result{0, {}, nodesPerDepth, true};
+    result.nodesPerDepth[0] = 1;
 
     while (!nodeStack.empty()) {
-        Node& node = nodeStack.top();
-        // board.print();
+        NegamaxNode& node = nodeStack.top();
 
-        if (node.depth + 1>= nodesPerDepth.size()) {
-            nodesPerDepth.resize(static_cast<int>(node.depth + 2), 0);
-        }
 
         // helper function
-        // non root nodes: check if its best score is better than its parents best score
+        // non-root nodes: check if its best score is better than its parents best score
         // root nodes: set its score as result
         auto completeChild = [&](const int32_t score) {
-
             if (!node.isRoot) {
-                nodeStack.pop();
-                board.undoBoardChange(boardChangesStack.top());
-                boardChangesStack.pop();
-                Node& parent = nodeStack.top();
-                if (parent.player) {
-                    if (score > parent.bestScore) {
-                        parent.bestScore = score;
-                        parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
-                    }
-                } else {
-                    if (score < parent.bestScore) {
-                        parent.bestScore = score;
-                        parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
-                    }
+                board.undoBoardChange(node.boardChange);
+                NegamaxNode& parent = nodeStack.top();
+                if (score > parent.bestScore) {
+                    parent.bestScore = score;
+                    parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
                 }
+
             } else {
-                result.score = score;
+                result.score = node.bestScore;
                 result.bestMove = node.bestMove;
+                nodeStack.pop();
             }
         };
 
-        const int gameState = board.isGameOver();
-        // player 0 wins
-        if (gameState == 0) {
-            // std::cout << "Game over at depth " << node.depth  << ": state " << gameState << "\n";
-            completeChild(-1000000); // Spieler 0 gewinnt
-            continue;
-        }
-
-        // player 1 wins
-        if (gameState == 1) {
-            // std::cout << "Game over at depth " << node.depth + 1 << ": state " << gameState << "\n";
-            completeChild(1000000); // Spieler 1 gewinnt
-            continue;
-        }
-
-        // no moves left (highly unlikely)
-        if (node.possibleMoves.empty()) {
-            completeChild(0);
+        // winning move
+        if (const int gameState = board.isGameOver(); gameState != 2) {
+            std::cout << "Winning move: " <<std::endl;
+            node.boardChange.move.print();
+            completeChild(1000000);
             continue;
         }
 
         // check for max depth
         if (node.depth >= maxDepth) {
-            completeChild(0);
+            completeChild(-board.evaluate(node.player));
             continue;
         }
 
-        // every possible move is a child node, this is were the depth increases
+        // every possible move is a child node, this is where the depth increases
         if (node.moveIndex < node.possibleMoves.size()) {
-            BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
-            boardChangesStack.push(change);
+            if(killSwitch) {
+                // empty stack and undo all board changes
+                while(nodeStack.size() > 1) {
+                    board.undoBoardChange(nodeStack.top().boardChange);
+                    nodeStack.pop();
+                }
+                // pop root node
+                nodeStack.pop();
+                // search was interrupted
+                result.complete = false;
+                break;
+            }
+
+            const BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
             nodeStack.push({
-                !node.player ? INT32_MIN : INT32_MAX,
+                INT32_MIN,
                 {},
                 false,
                 board.getPossibleMoves(!node.player),
                 0,
                 !node.player,
                 node.depth + 1,
+                change,
             });
-            // if(node.depth +1 == 1) {
-            //     std::cout << "Anzahl Züge in Tiefe " << node.depth + 1 << ": " << board.getPossibleMoves(!node.player).size() << std::endl;
-            // }
+
             node.moveIndex++;
-            nodesPerDepth[node.depth+1]++;
+            result.nodesPerDepth[node.depth+1]++;
         }
         // all child nodes have been explored, check score, delete node, return to parent (decrease depth)
         else {
-            completeChild(node.bestScore);
-            if(node.isRoot) {
-                nodeStack.pop();
-            }
+            completeChild(-node.bestScore);
         }
     }
-    result.nodesPerDepth = nodesPerDepth;
+
     std::cout << "Nodes per depth:\n";
-    for (size_t d = 0; d < nodesPerDepth.size(); d++) {
-        std::cout << "Depth " << d << ": " << nodesPerDepth[d] << " nodes\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
     }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+
     return result;
+}
+
+SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
+    std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
+    std::stack<AlphaBetaNode> nodeStack;
+
+    // push the root node
+    nodeStack.push({
+        {},
+        true,
+        board.getPossibleMoves(startPlayer),
+        0,
+        startPlayer,
+        0,
+        {},
+        INT32_MIN,
+        INT32_MAX,
+    });
+    nodesPerDepth[0] = 1;
+
+    SearchResult result{0, {}, nodesPerDepth, true};
+
+    // std::cout << "Moves: ";
+    // for (Move move: board.getPossibleMoves(startPlayer)) {
+    //     move.print();
+    // }
+
+    while (!nodeStack.empty()) {
+        AlphaBetaNode& node = nodeStack.top();
+        // board.print();
+
+
+        // helper function
+        // non-root nodes: check if its best score is better than its parents best score
+        // root nodes: set its score as result
+        auto completeChild = [&](const int32_t score) {
+
+            if (!node.isRoot) {
+                board.undoBoardChange(node.boardChange);
+                nodeStack.pop();
+                AlphaBetaNode& parent = nodeStack.top();
+
+
+                if (parent.player) {
+                    if (score > parent.alpha) {
+                        parent.alpha = score;
+                        parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
+                    }
+                } else {
+                    if (score < parent.beta) {
+                        parent.beta = score;
+                        parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
+                    }
+                }
+
+            } else {
+                result.score = node.player ? node.alpha : node.beta;
+                result.bestMove = node.bestMove;
+                nodeStack.pop();
+            }
+        };
+
+        // Alpha-Beta cutoff
+        if (node.alpha >= node.beta) {
+            completeChild(node.player ? node.alpha : node.beta);
+            continue;
+        }
+
+        const int gameState = board.isGameOver();
+        // player 0 wins
+        if (gameState == 0) {
+            // std::cout << "Game over at depth " << node.depth  << ": state " << gameState << "\n";
+            completeChild(-1000000);
+            continue;
+        }
+
+        // player 1 wins
+        if (gameState == 1) {
+            // std::cout << "Game over at depth " << node.depth + 1 << ": state " << gameState << "\n";
+            completeChild(1000000);
+            continue;
+        }
+
+        // check for max depth
+        if (node.depth >= maxDepth) {
+            completeChild(board.evaluate(node.player));
+            continue;
+        }
+
+
+        // every possible move is a child node, this is where the depth increases
+        if (node.moveIndex < node.possibleMoves.size()) {
+
+            if(killSwitch) {
+                // empty stack and undo all board changes
+                while(nodeStack.size() > 1){
+                    board.undoBoardChange(nodeStack.top().boardChange);
+                    nodeStack.pop();
+                }
+
+                // pop root node
+                nodeStack.pop();
+
+                // search was interrupted
+                result.complete = false;
+                break;
+            }
+
+            const BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
+            nodeStack.push({
+                {},
+                false,
+                board.getPossibleMoves(!node.player),
+                0,
+                !node.player,
+                node.depth + 1,
+                change,
+                node.alpha,
+                node.beta,
+            });
+            node.moveIndex++;
+            result.nodesPerDepth[node.depth+1]++;
+        }
+        // all child nodes have been explored, check score, delete node, return to parent (decrease depth)
+        else {
+            completeChild(node.player ? node.alpha : node.beta);
+        }
+    }
+
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+
+    return result;
+}
+
+
+SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth) {
+
+    SearchResult result{};
+    std::atomic killSwitch(false);
+    const std::stop_source stopWatch;
+
+
+    // run extra thread for time management
+    // not multi threading in that sense
+    std::jthread clock_worker(killerClock, timeLimitMs, stopWatch.get_token(),  std::ref( killSwitch) );
+
+    uint32_t depth;
+
+    // used for testing
+    if(maxDepth != UINT32_MAX) {
+        depth = maxDepth;
+    } else {
+        depth = 2;
+    }
+
+    SearchResult lastResult{};
+    result.complete = false;
+
+    // iterative depth-first-search (DFS)
+    while(true) {
+
+        if (function == 0) {
+            //std::cout << "AlphaBeta: " << depth << std::endl;
+            lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+        } else {
+            //std::cout << "Negamax: " << depth << std::endl;
+            lastResult = startNegamax(board, startPlayer, depth, std::ref(killSwitch));
+        }
+
+        // use only completed searches as result
+        if(lastResult.complete) {
+            result = lastResult;
+        }
+
+        depth++;
+
+        if (killSwitch || depth >= maxDepth) {
+            if (stopWatch.request_stop() == false) {
+                std::cout << "ERROR: clock_worker not stopping" << std::endl;
+            }
+            break;
+        }
+
+    }
+
+    return result;
+}
+
+void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch) {
+    const auto startTime = std::chrono::high_resolution_clock::now();
+
+    // wait for stop request or time limit
+    while (!st.stop_requested() && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10)); // reduce CPU usage
+    }
+
+    killSwitch = true;
+
 }

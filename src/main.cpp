@@ -9,23 +9,81 @@ int main()
 {
 
     // AIvsAI();{
-    // benchmark();
-    // testFEN();
+    // benchmarkRandom();
+
+    // negamaxVsAlphabeta();
+    // benchmarkEvaluate();
 
     Board board;
-    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3 b");
+
+    board.parseFEN("4BG2/2RG2r11/5b11/7/7/7/7");
     board.print();
-    std::cout << board.getPossibleMoves(1).size() << std::endl;
-    const NegamaxResult result = startNegamax(board, 1, 5);
-    std::cout << "Bester Zug: ";
-    result.bestMove.print();
-    std::cout << "Score: " << result.score << std::endl;
+    SearchResult result = searchBestMove(board, 0, 2000000, 1, 3);
+    Move bestMove = result.bestMove;
+    bestMove.print();
+    std::cout<< static_cast<int>(bestMove.to_row) << static_cast<int>(bestMove.to_col) << std::endl;
+    std::cout <<"Score: " << result.score << std::endl;
     return 0;
 }
 
-void benchmark()
+void negamaxVsAlphabeta()
 {
-    std::cout << "Starte KI Benchmark..." << std::endl;
+    Board board;
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
+    board.print();
+    std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
+    std::cout << std::endl;
+    std::cout << "Negamax:" << std::endl;
+    auto start = std::chrono::high_resolution_clock::now();
+    const SearchResult result = searchBestMove(board, 1, 6000, 1);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << "Score: " << result.score << std::endl;
+    std::cout << "Dauer: " << duration << std::endl;
+    std::cout << std::endl;
+    std::cout << std::endl;
+    board.print();
+
+    std::cout << "AlphaBeta:" << std::endl;
+    start = std::chrono::high_resolution_clock::now();
+    const SearchResult result2 = searchBestMove(board, 1, 600, 0);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Bester Zug: ";
+    result2.bestMove.print();
+    std::cout << "Score: " << result2.score << std::endl;
+    std::cout << "Dauer: " << duration << std::endl;
+}
+
+void benchmarkEvaluate()
+{
+    Board board;
+    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3");
+    int32_t score = 0;
+    auto start = std::chrono::high_resolution_clock::now();
+
+    for(int i = 0; i < 10000; i++) {
+        score = board.evaluate(1);
+    }
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "Dauer für 10000 Wdh. auf Stellung 1: " << duration <<  std::endl;
+
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
+    start = std::chrono::high_resolution_clock::now();
+    for(int i = 0; i < 10000; i++) {
+        score = board.evaluate(1);
+    }
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "Dauer für 10000 Wdh. auf Stellung 2: " << duration <<  std::endl;
+}
+
+void benchmarkRandom()
+{
+    std::cout << "Starte KI Benchmark Random..." << std::endl;
 
     Board board;
     Move move{};
@@ -100,16 +158,13 @@ void AIvsAI()
     std::cout << "Startposition:" << std::endl;
     board.print();
     std::cout << "Spieler 0 beginnt." << std::endl;
-
+    uint8_t player = 0;
     while (board.isGameOver() == 2)
     {
-        move = board.randomNextMove(0);
-        board.doMove(move, 0);
+        move = board.randomNextMove(player);
+        board.doMove(move, player);
         board.print();
-
-        move = board.randomNextMove(1);
-        board.doMove(move, 1);
-        board.print();
+        player = !player;
         i++;
     }
     if(board.isGameOver() == 0) {
@@ -121,33 +176,4 @@ void AIvsAI()
         std::cout << "Unentschieden!" << std::endl;
     }
 }
-
-////////////////////////////
-    /// GameServer Integration 
-    ////////////////////////////
-
-void testFEN() 
-{
-    Board board;
-    board.parseFEN("3RG3/7/3r23/7/3b13/2r11r12/3BG3 b");
-    std::string fen = board.toFEN();
-    std::cout << "Original FEN: 3RG3/7/3r23/7/3b13/2r11r12/3BG3 b" << std::endl;
-    std::cout << "Generated FEN: " << fen << std::endl;
-
-    // Parse the generated FEN back and compare
-    Board board2;
-    board2.parseFEN(fen);
-    std::string fen2 = board2.toFEN();
-    std::cout << "Re-parsed FEN: " << fen2 << std::endl;
-
-    if (fen == fen2) 
-    {
-        std::cout << "✅ FEN round-trip test passed!" << std::endl;
-    } 
-    else 
-    {
-        std::cout << "❌ FEN round-trip test failed!" << std::endl;
-    }
-}
-
 
