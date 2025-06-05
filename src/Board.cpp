@@ -407,14 +407,16 @@ void Board::clearBoard()
     tower_heights.fill(0);
 }
 
-//IMPLEMENTATION for Gameserver.cpp
-std::string Board::toFEN() const 
+
+// TODO: is this needed?
+// returns a string in FEN format
+std::string Board::toFEN() const
 {
     std::string fen;
-    const char* playerChars = "rb"; // r=Rot (Spieler 1), b=Blau (Spieler 0)
+    const char* playerChars = "rb"; // r=red (player 1), b=blue (player 0)
 
     for (int row = 6; row >= 0; --row) 
-    { // FEN beginnt mit Reihe 7 (unten)
+    { // FEN starts with row 7
         int emptyCount = 0;
 
         for (int col = 0; col < 7; ++col) 
@@ -423,7 +425,7 @@ std::string Board::toFEN() const
 
             if (isBitSet(guards, row, col)) 
             {
-                // Guard (RG oder BG)
+                // Guard (RG or BG)
                 if (emptyCount > 0) 
                 {
                     fen += std::to_string(emptyCount);
@@ -433,7 +435,7 @@ std::string Board::toFEN() const
             } 
             else if (isBitSet(towers, row, col)) 
             {
-                // Tower (r oder b + Höhe)
+                // Tower (r or b + height)
                 if (emptyCount > 0) 
                 {
                     fen += std::to_string(emptyCount);
@@ -444,30 +446,30 @@ std::string Board::toFEN() const
             } 
             else 
             {
-                // Leeres Feld
+                // empty field
                 emptyCount++;
             }
         }
 
-        // Leere Felder am Zeilenende hinzufügen
+        // add empty fields at the end of the row
         if (emptyCount > 0) 
         {
             fen += std::to_string(emptyCount);
         }
 
-        // Zeilenumbruch (außer nach der letzten Zeile)
+        // end of line (except for the last row)
         if (row > 0) 
         {
             fen += '/';
         }
     }
 
+    // TODO:
     // Aktueller Spieler (0=Blau, 1=Rot) - hier einfach hartkodiert, falls nötig
     fen += " b"; // oder " r", falls Spieler 1 am Zug ist (müsste im GameServer verwaltet werden)
 
     return fen;
 }
-//IMPLEMENTATION for Gameserver.cpp
 
 
 
@@ -493,18 +495,18 @@ void Board::parseFEN(const std::string& fen)
                 col += empty_count;
             } else if (c == 'R' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
                 // red guard (player 0)
-                setGuard(6 - row, col, 1); // Zeile umkehren: row -> 6-row
+                setGuard(6 - row, col, 1); // reverse row: row -> 6-row
                 ++col;
                 ++i; // skip 'G'
             } else if (c == 'B' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
                 // blue guard (player 1)
-                setGuard(6 - row, col, 0); // Zeile umkehren: row -> 6-row
+                setGuard(6 - row, col, 0); // reverse row: row -> 6-row
                 ++col;
                 ++i; // skip 'G'
             } else if ((c == 'r' || c == 'b') && i + 1 < row_str.length() && std::isdigit(row_str[i + 1])) {
                 // tower (r for red, b for blue)
                 const uint8_t height = row_str[i + 1] - '0';
-                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // Zeile umkehren: row -> 6-row
+                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // reverse row: row -> 6-row
                 ++col;
                 ++i;
             } else {

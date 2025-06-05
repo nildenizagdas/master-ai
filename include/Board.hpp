@@ -78,6 +78,7 @@ public:
    void doMove(const Move& move, uint8_t player);
    [[nodiscard]] Move randomNextMove(uint8_t player) const;
    void clearBoard();
+   [[nodiscard]] std::string toFEN() const;
    void parseFEN(const std::string& fen);
    [[nodiscard]] static std::vector<Move> parseMoves(const std::string& moves) ;
 
