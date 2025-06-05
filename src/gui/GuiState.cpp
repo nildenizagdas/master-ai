@@ -6,92 +6,58 @@
 #include "Gui.hpp"
 
 
-MainMenuState::MainMenuState():
-        defaultFont("../../resources/fonts/default.ttf")
+MainMenuState::MainMenuState()
 {
-    constexpr int characterSize =  80;
-
-    // title text
-    titleText = std::make_unique<sf::Text>(defaultFont);
-    setText(*titleText,  "Master AI", true, 2 * characterSize);
-
-
-    // playerVsPlayer button
-    playerVsPlayerButton = std::make_unique<sf::Text>(defaultFont);
-    setText(*playerVsPlayerButton, "Player vs Player", false);
-
-
-    // playerVsAI button
-    playerVsAIButton = std::make_unique<sf::Text>(defaultFont);
-    setText(*playerVsAIButton, "Player vs AI", false);
+    // load font
+    ImGuiIO& io = ImGui::GetIO();
+    io.Fonts->AddFontFromFileTTF("../../resources/fonts/default.ttf", 20.0f);
+    if(!ImGui::SFML::UpdateFontTexture()) {
+        throw std::runtime_error("Failed to load font for ImGui");
+    }
+    // change style
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.Colors[ImGuiCol_Button] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f); // black
+    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(255.f, 255.f, 255.f, 0.1f); // grey
+    style.Colors[ImGuiCol_ButtonActive] = ImVec4(255.f, 255.f, 255.f, 0.4f); // light grey
+    style.FramePadding = ImVec2(8, 4); // bigger distance between buttons
 
 
-    // aiVsAI button
-    aiVsAIButton = std::make_unique<sf::Text>(defaultFont);
-    setText(*aiVsAIButton, "AI vs AI", false);
-
-    // benchmarks button
-    benchmarksButton = std::make_unique<sf::Text>(defaultFont);
-    setText(*benchmarksButton, "Benchmarks", false);
+    io.FontGlobalScale = 5.f;
 
 
-    // exit button
-    exitButton = std::make_unique<sf::Text>(defaultFont);
-    setText(*exitButton, "Exit", false);
 
 }
 
 void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
-    while (const std::optional event = window.pollEvent()) {
-        if (event->is<sf::Event::Closed>()) {
-            window.close();
-        }
-        if (const auto mouseButtonPressed = event->getIf<sf::Event::MouseButtonPressed>()) {
-            if (mouseButtonPressed->button == sf::Mouse::Button::Left) {
 
-                // benchmarks button click
-                if (benchmarksButton->getGlobalBounds().contains(sf::Vector2<float>(mouseButtonPressed->position))) {
-                    gui.getStateManager().pushState(std::make_unique<BenchmarkState>());
-                }
+    // ImGui-Fenster auf SFML-Fenstergröße setzen
+    sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // Obere linke Ecke
+    ImGui::SetNextWindowSize(ImVec2(windowSize.x, windowSize.y)); // Volle Größe
 
-                // exit button click
-                if (exitButton->getGlobalBounds().contains(sf::Vector2<float>(mouseButtonPressed->position))) {
-                    window.close();
-                }
-            }
-        }
+
+
+    ImGui::Begin("Main Menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+
+    float scale = ImGui::GetIO().FontGlobalScale;
+    ImGui::SetWindowFontScale(2.f); // Set font scale for the main menu
+    ImGui::Text("Master AI");
+    ImGui::SetWindowFontScale(1.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50); // Add some space below the title
+    ImGui::Button("Player vs Player");
+    ImGui::Button("Player vs AI");
+    ImGui::Button("AI vs AI");
+
+    if(ImGui::Button("Benchmarks")) {
+        gui.getStateManager().pushState(std::make_unique<BenchmarkState>());
     }
+
+    if(ImGui::Button("Exit")) {
+        window.close();
+    }
+    ImGui::End();
 }
 
-void MainMenuState::update(Gui& game, const sf::Time dt) {
-    // implement any necessary updates for the main menu state here
-}
-
-void MainMenuState::render(sf::RenderWindow& window) {
-
-    // title text
-    drawObjectAtPos(window, titleText, 50.f);
-
-    constexpr float dist = 80.f; // distance between buttons
-    constexpr float yOffset = 250.f;
-    constexpr float xOffset = 50.f;
-
-    // player vs player button
-    drawObjectAtPos(window, playerVsPlayerButton, yOffset, xOffset);
-
-    // player vs AI button
-    drawObjectAtPos(window, playerVsAIButton, yOffset + dist, xOffset);
-
-    // AI vs AI button
-    drawObjectAtPos(window, aiVsAIButton, yOffset + 2 * dist, xOffset);
-
-    // benchmarks button
-    drawObjectAtPos(window, benchmarksButton, yOffset + 3 * dist, xOffset);
-
-    // exit button
-    drawObjectAtPos(window, exitButton, yOffset+ 4.5f * dist, xOffset);
-
-}
 
 BenchmarkState::BenchmarkState():
     defaultFont("../../resources/fonts/default.ttf")
