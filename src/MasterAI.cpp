@@ -141,22 +141,24 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
     return result;
 }
 
-SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
+SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch, int32_t alpha = INT32_MIN, int32_t beta = INT32_MAX) {
     std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
 
     // push the root node
-    nodeStack.push({
-        {},
-        true,
-        board.getPossibleMoves(startPlayer),
-        0,
-        startPlayer,
-        0,
-        {},
-        INT32_MIN,
-        INT32_MAX,
-    });
+
+nodeStack.push({
+    {},
+    true,
+    board.getPossibleMoves(startPlayer),
+    0,
+    startPlayer,
+    0,
+    {},
+    alpha,
+    beta,
+});
+
     nodesPerDepth[0] = 1;
 
     SearchResult result{0, {}, nodesPerDepth, true};
@@ -279,16 +281,15 @@ SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint3
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth) {
+SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth, bool useAspirationWindow = false) {
 
     SearchResult result{};
     std::atomic killSwitch(false);
-    const std::stop_source stopWatch;
 
 
     // run extra thread for time management
     // not multi threading in that sense
-    std::jthread clock_worker(killerClock, timeLimitMs, stopWatch.get_token(),  std::ref( killSwitch) );
+    std::thread clock_worker(killerClock, timeLimitMs, std::ref(killSwitch));
 
     uint32_t depth;
 
@@ -304,10 +305,27 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
 
     // iterative depth-first-search (DFS)
     while(true) {
-
+       
         if (function == 0) {
-            //std::cout << "AlphaBeta: " << depth << std::endl;
+    if (useAspirationWindow && result.complete) {
+        int32_t window = 50;
+        int32_t expected = result.score;
+
+        int32_t alpha = expected - window;
+        int32_t beta  = expected + window;
+
+        // Perform alpha-beta search with a narrow aspiration window
+        lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch), alpha, beta);
+
+        // If the result falls outside the window (fail-soft), re-search with full window
+        if (!lastResult.complete || lastResult.score <= alpha || lastResult.score >= beta) {
             lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+        }
+    } else {
+        // Standard alpha-beta search without aspiration window
+        lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+    }
+
         } else {
             //std::cout << "Negamax: " << depth << std::endl;
             lastResult = startNegamax(board, startPlayer, depth, std::ref(killSwitch));
@@ -321,10 +339,10 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
         depth++;
 
         if (killSwitch || depth >= maxDepth) {
-            if (stopWatch.request_stop() == false) {
-                std::cout << "ERROR: clock_worker not stopping" << std::endl;
-            }
-            break;
+            if (clock_worker.joinable()) {
+                clock_worker.join();
+           }
+           break;
         }
 
     }
@@ -332,14 +350,13 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
     return result;
 }
 
-void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch) {
+void killerClock(const uint32_t timeLimitMs, std::atomic<bool> &killSwitch) {
     const auto startTime = std::chrono::high_resolution_clock::now();
 
-    // wait for stop request or time limit
-    while (!st.stop_requested() && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10)); // reduce CPU usage
+    while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs) {
+        if (killSwitch) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
     killSwitch = true;
-
 }
