@@ -4,54 +4,60 @@
 
 #include "GuiState.hpp"
 #include "Gui.hpp"
+#include "Benchmarks.hpp"
+#include "Board.hpp"
 
 
-MainMenuState::MainMenuState()
-{
-    // load font
-    ImGuiIO& io = ImGui::GetIO();
-    io.Fonts->AddFontFromFileTTF("../../resources/fonts/default.ttf", 20.0f);
-    if(!ImGui::SFML::UpdateFontTexture()) {
-        throw std::runtime_error("Failed to load font for ImGui");
-    }
+void MainMenuState::load(sf::RenderWindow& window) {
+
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
+
     // change style
     ImGuiStyle& style = ImGui::GetStyle();
+    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f); // black background
     style.Colors[ImGuiCol_Button] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f); // black
     style.Colors[ImGuiCol_ButtonHovered] = ImVec4(255.f, 255.f, 255.f, 0.1f); // grey
     style.Colors[ImGuiCol_ButtonActive] = ImVec4(255.f, 255.f, 255.f, 0.4f); // light grey
-    style.FramePadding = ImVec2(8, 4); // bigger distance between buttons
+    style.FramePadding = ImVec2(8, 8); // bigger button padding
+    style.ItemSpacing = ImVec2(0, 20); // bigger distance between items
+    style.WindowPadding = ImVec2(50, 5);
+    style.FrameRounding = 4.0f;
 
-
-    io.FontGlobalScale = 5.f;
-
+    // navigation highlight
+    style.Colors[ImGuiCol_NavCursor] = ImVec4(1.0f, 0.5f, 0.0f, 1.0f); // orange nav cursor
+    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.3f, 0.3f, 0.3f, 0.5f); // dark background while focused
+    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.4f, 0.4f, 0.4f, 0.7f); // dark background if activated
 
 
 }
 
 void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
 
-    // ImGui-Fenster auf SFML-Fenstergröße setzen
-    sf::Vector2u windowSize = window.getSize();
-    ImGui::SetNextWindowPos(ImVec2(0, 0)); // Obere linke Ecke
-    ImGui::SetNextWindowSize(ImVec2(windowSize.x, windowSize.y)); // Volle Größe
-
-
-
     ImGui::Begin("Main Menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
 
-    float scale = ImGui::GetIO().FontGlobalScale;
-    ImGui::SetWindowFontScale(2.f); // Set font scale for the main menu
+    // title
+    ImGui::SetWindowFontScale(2.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
+    const float textWidth = ImGui::CalcTextSize("Master AI").x;
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + static_cast<float>(windowSize.x)/2 - textWidth/2); // Center the title horizontally
     ImGui::Text("Master AI");
     ImGui::SetWindowFontScale(1.f);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50); // Add some space below the title
-    ImGui::Button("Player vs Player");
+
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 30); // Add some space below the title
+    if (ImGui::Button("Player vs Player")) {
+        gui.getStateManager().pushState(std::make_unique<PvPState>(), window);
+    }
     ImGui::Button("Player vs AI");
     ImGui::Button("AI vs AI");
 
     if(ImGui::Button("Benchmarks")) {
-        gui.getStateManager().pushState(std::make_unique<BenchmarkState>());
+        gui.getStateManager().pushState(std::make_unique<BenchmarkState>(), window);
     }
-
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
     if(ImGui::Button("Exit")) {
         window.close();
     }
@@ -59,21 +65,156 @@ void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
 }
 
 
-BenchmarkState::BenchmarkState():
-    defaultFont("../../resources/fonts/default.ttf")
+void BenchmarkState::load(sf::RenderWindow& window)
 {
-
-
 }
 
 void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 {
+    ImGui::Begin("Benchmarks", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+    ImGui::SetWindowFontScale(0.75f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+    if (ImGui::Button("Random Move Generation")) {
+
+        randomMoveTime = Benchmark::randomMoveGeneration(board);
+    }
+    if (randomMoveTime > 0) {
+        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::Text("Generated %d moves in %d microseconds.", 10000, randomMoveTime);
+        ImGui::SetWindowFontScale(0.75);
+    } else {
+        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::Text("");
+        ImGui::SetWindowFontScale(0.75);
+    }
+
+    if (ImGui::Button("Board Evaluation")) {
+        evaluateBoardTime = Benchmark::evaluateBoard(board);
+    }
+
+    if (evaluateBoardTime > 0) {
+        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::Text("Evaluated board %d times in %d microseconds.", 10000, evaluateBoardTime);
+        ImGui::SetWindowFontScale(0.75);
+    } else {
+        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::Text("");
+        ImGui::SetWindowFontScale(0.75);
+    }
+
+
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 470));
+    const float curser = ImGui::GetCursorPosX();
+
+    ImGui::SetWindowFontScale(0.3);
+    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 420));
+    if (ImGui::Button("Start", ImVec2(100, 40))) {
+        board.startgame();
+    }
+
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x) - 350.f/2 - 50 - 70);
+    if (ImGui::Button("Midgame", ImVec2(100, 40))) {
+        board.midgame();
+    }
+
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 170));
+    if (ImGui::Button("Endgame", ImVec2(100, 40))) {
+        board.endgame();
+    }
+
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 420));
+    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 420));
+    std::stack<BoardChange> change;
+    u_int8_t currentPlayer = 0;
+    Gui::drawBoard(board, false, change, currentPlayer, 70.f);
+    ImGui::SetCursorPosX(curser);
+
+    ImGui::SetWindowFontScale(0.75);
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
+    if (ImGui::Button("Back to Main Menu")) {
+        // Pop the current state and return to the main menu
+        gui.getStateManager().popState(window);
+    }
+    ImGui::End();
 }
 
-void BenchmarkState::update(Gui& gui, sf::Time dt)
-{
+PvPState::PvPState() {
+    board.startgame();
 }
 
-void BenchmarkState::render(sf::RenderWindow& window)
-{
+void PvPState::load(sf::RenderWindow &window) {
 }
+
+void PvPState::handleInput(Gui &gui, sf::RenderWindow &window) {
+
+    ImGui::Begin("PvP", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+    Gui::drawBoard(board, true, changes, currentPlayer,70.f);
+    ImGui::SetWindowFontScale(0.5);
+    const float curserPosX = ImGui::GetCursorPosX();
+    ImGui::SetCursorPosX(curserPosX + 500.f);
+
+    if (ImGui::Button("Rückgängig")) {
+        // Pop the current state and return to the main menu
+        if (!changes.empty()) {
+            board.undoBoardChange(changes.top());
+            changes.pop();
+            currentPlayer = !currentPlayer; // switch player
+        }
+    }
+    ImGui::SetWindowFontScale(0.65);
+    ImGui::SetCursorPosX(curserPosX + 508.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+    u_int8_t isGameOver = board.isGameOver();
+    if (isGameOver != 2) {
+        currentPlayer = 2;
+        ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
+        ImGui::SetCursorPosX(curserPosX + 500.f);
+        if (ImGui::Button("Neues Spiel")) {
+            board.startgame();
+            currentPlayer = 0;
+            while (!changes.empty()) {
+                changes.pop();
+            }
+        }
+    } else {
+        ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
+    }
+    ImGui::SetCursorPosX(curserPosX);
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
+    if (ImGui::Button("Back to Main Menu")) {
+        // Pop the current state and return to the main menu
+        gui.getStateManager().popState(window);
+    }
+    ImGui::End();
+}
+
+void PvAIState::load(sf::RenderWindow &window) {
+}
+
+void PvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
+    Board board;
+    int currentPlayer = 0;
+
+}
+
+void AIvAIState::load(sf::RenderWindow &window) {
+}
+
+void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
+    Board board;
+    int currentPlayer = 0;
+
+}
+
+

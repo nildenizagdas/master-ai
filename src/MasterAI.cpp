@@ -296,7 +296,7 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
     if(maxDepth != UINT32_MAX) {
         depth = maxDepth;
     } else {
-        depth = 2;
+        depth = 1;
     }
 
     SearchResult lastResult{};
@@ -321,9 +321,6 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
         depth++;
 
         if (killSwitch || depth >= maxDepth) {
-            if (stopWatch.request_stop() == false) {
-                std::cout << "ERROR: clock_worker not stopping" << std::endl;
-            }
             break;
         }
 

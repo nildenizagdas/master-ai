@@ -6,6 +6,7 @@ add_executable(Master_AI
         gui/Gui.cpp
         gui/GuiState.cpp
         gui/StateManager.cpp
+        Benchmarks.cpp
 )
 target_include_directories(Master_AI PRIVATE ${CMAKE_SOURCE_DIR}/include)
 

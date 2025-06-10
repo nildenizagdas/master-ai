@@ -11,7 +11,7 @@
 int main()
 {
 
-    // AIvsAI();{
+    // AIvsAI();
     // benchmarkRandom();
 
     // negamaxVsAlphabeta();
@@ -19,6 +19,12 @@ int main()
 
     Gui gui;
     gui.run();
+
+
+    // Board board;
+
+    // SearchResult searchResult = searchBestMove(board, 0, 1000, 1);
+
     return 0;
 }
 

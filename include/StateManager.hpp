@@ -16,12 +16,10 @@ class Gui;
 
 class StateManager {
 public:
-    void pushState(std::unique_ptr<GuiState> state);
-    void popState();
+    void pushState(std::unique_ptr<GuiState> state, sf::RenderWindow& window);
+    void popState(sf::RenderWindow& window);
     void clearStates();
-    void handleInput(Gui& game, sf::RenderWindow& window);
-    void update(Gui& game, sf::Time dt);
-    void render(sf::RenderWindow& window);
+    void handleInput(Gui& gui, sf::RenderWindow& window);
 private:
     std::stack<std::unique_ptr<GuiState>> states;
 };
