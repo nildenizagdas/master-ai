@@ -21,7 +21,7 @@ public:
     void run();
     StateManager& getStateManager();
 
-    static void drawBoard(Board& board, bool checkRules, std::stack<BoardChange>& changes, u_int8_t& currentPlayer, float squareSize = 50.0f);
+    static void drawBoard(Board& board, bool checkRules, std::stack<BoardChange>& changes, uint8_t& currentPlayer, float squareSize = 50.0f);
 private:
     sf::RenderWindow window;
     StateManager stateManager;

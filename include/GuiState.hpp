@@ -52,7 +52,7 @@ public:
 
 private:
     Board board;
-    u_int8_t currentPlayer = 0;
+    uint8_t currentPlayer = 0;
     std::stack<BoardChange> changes{};
 
 };
@@ -76,6 +76,6 @@ public:
 
 private:
     Board board;
-    u_int8_t currentPlayer = 0;
+    uint8_t currentPlayer = 0;
 };
 #endif //GUISTATE_HPP

@@ -67,10 +67,21 @@ void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
 
 void BenchmarkState::load(sf::RenderWindow& window)
 {
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
 }
 
 void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 {
+
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
+
+
     ImGui::Begin("Benchmarks", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
     ImGui::SetWindowFontScale(0.75f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
@@ -132,8 +143,8 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 420));
     ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 420));
     std::stack<BoardChange> change;
-    u_int8_t currentPlayer = 0;
-    Gui::drawBoard(board, false, change, currentPlayer, 70.f);
+    uint8_t currentPlayer = 0;
+    Gui::drawBoard(board, false, change, currentPlayer, 50.f);
     ImGui::SetCursorPosX(curser);
 
     ImGui::SetWindowFontScale(0.75);
@@ -149,10 +160,17 @@ PvPState::PvPState() {
     board.startgame();
 }
 
-void PvPState::load(sf::RenderWindow &window) {
+void PvPState::load(sf::RenderWindow &window)
+{
+
 }
 
 void PvPState::handleInput(Gui &gui, sf::RenderWindow &window) {
+
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
 
     ImGui::Begin("PvP", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
@@ -174,7 +192,7 @@ void PvPState::handleInput(Gui &gui, sf::RenderWindow &window) {
     ImGui::SetCursorPosX(curserPosX + 508.f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
 
-    u_int8_t isGameOver = board.isGameOver();
+    uint8_t isGameOver = board.isGameOver();
     if (isGameOver != 2) {
         currentPlayer = 2;
         ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");

@@ -56,7 +56,7 @@ StateManager& Gui::getStateManager() {
 std::optional<std::pair<int, int>> draggingPiece; // (row, col) of the piece being dragged
 ImVec2 dragOffset; // Offset from mouse to piece center
 
-void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>& changes, u_int8_t& currentPlayer, const float squareSize) {
+void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>& changes, uint8_t& currentPlayer, const float squareSize) {
 
 
 
@@ -153,6 +153,15 @@ void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>
                     std::vector<Move> possibleMoves = board.getPossibleMoves(currentPlayer);
                     Move move = {static_cast<uint8_t>(dragRow), static_cast<uint8_t>(dragCol),
                                       static_cast<uint8_t>(newRow), static_cast<uint8_t>(newCol), height};
+                    // guard moves
+                    if(move.height == 0) {
+                        if (std::ranges::find(possibleMoves, move) != possibleMoves.end()) {
+                            BoardChange change = board.makeBoardChange(move, player);
+                            changes.push(change);
+                            currentPlayer = !currentPlayer; // switch player
+                        }
+                    }
+                    // tower moves
                     while (move.height > 0) {
                         if (std::ranges::find(possibleMoves, move) != possibleMoves.end()) {
                             BoardChange change = board.makeBoardChange(move, player);
