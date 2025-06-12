@@ -409,21 +409,22 @@ void Board::clearBoard()
     tower_heights.fill(0);
 }
 
-//added by Ipek-Su (by 11/06/2025)
-void Board::parseFEN(const std::string& fen) 
+//added by Ipek-Su (by 12/06/2025)
+bool Board::parseFEN(const std::string& fen) 
 {
-    clearBoard();
-    size_t spacePos = fen.find(' ');
-    std::string boardPart = fen.substr(0, spacePos);
+    clearBoard(); 
+    
+    size_t space_pos = fen.find(' ');
+    std::string board_part = fen.substr(0, space_pos);
     
     int row = 6; // Beginne bei Reihe 7 (unten)
-    std::istringstream iss(boardPart);
-    std::string rowStr;
+    std::istringstream iss(board_part);
+    std::string row_str;
     
-    while (std::getline(iss, rowStr, '/') && row >= 0) 
+    while (std::getline(iss, row_str, '/') && row >= 0) 
     {
         int col = 0;
-        for (char c : rowStr) 
+        for (char c : row_str) 
         {
             if (isdigit(c)) 
             {
@@ -434,7 +435,7 @@ void Board::parseFEN(const std::string& fen)
                 // Beispiel: 'r1' -> Roter Turm (Spieler 1)
                 if (c == 'r' || c == 'b') 
                 {
-                    char next = rowStr[&c - &rowStr[0] + 1];
+                    char next = *(std::next(&c));
                     int height = isdigit(next) ? (next - '0') : 1;
                     setTower(row, col, height, c == 'r' ? 1 : 0);
                     col++;
@@ -449,6 +450,7 @@ void Board::parseFEN(const std::string& fen)
         }
         row--;
     }
+    return true;
 }
 
 // parse moves from a string (e.g. "D5-C5-2,D5-D6-1")
@@ -459,7 +461,8 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
     std::string move_str;
 
     // parse moves separated by ','
-    while (std::getline(iss, move_str, ',')) {
+    while (std::getline(iss, move_str, ',')) 
+    {
         // remove leading and trailing whitespace
         move_str.erase(0, move_str.find_first_not_of(' '));
         move_str.erase(move_str.find_last_not_of(' ') + 1);
@@ -469,12 +472,14 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
         // check for valid format (e.g. "D5-C5-2")
         const size_t dash1 = move_str.find('-');
         const size_t dash2 = move_str.find('-', dash1 + 1);
-        if (dash1 == std::string::npos || (dash2 == std::string::npos && move_str.size() > 5)) {
+        if (dash1 == std::string::npos || (dash2 == std::string::npos && move_str.size() > 5)) 
+        {
             throw std::invalid_argument("Ungültiges Zugformat: " + move_str);
         }
 
         // parse start (e.g. "D5")
-        if (dash1 < 2 || move_str[0] < 'A' || move_str[0] > 'G' || move_str[1] < '1' || move_str[1] > '7') {
+        if (dash1 < 2 || move_str[0] < 'A' || move_str[0] > 'G' || move_str[1] < '1' || move_str[1] > '7') 
+        {
             throw std::invalid_argument("Ungültige Startkoordinaten: " + move_str);
         }
         const uint8_t from_col = move_str[0] - 'A'; // A=0, B=1, ..., G=6
@@ -482,7 +487,8 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
 
         // parse target (e.g. "C5")
         std::string target = move_str.substr(dash1 + 1, dash2 == std::string::npos ? std::string::npos : dash2 - dash1 - 1);
-        if (target.size() != 2 || target[0] < 'A' || target[0] > 'G' || target[1] < '1' || target[1] > '7') {
+        if (target.size() != 2 || target[0] < 'A' || target[0] > 'G' || target[1] < '1' || target[1] > '7') 
+        {
             throw std::invalid_argument("Ungültige Zielkoordinaten: " + move_str);
         }
         const uint8_t to_col = target[0] - 'A';
@@ -490,11 +496,13 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
 
         // parse height (if present)
         uint8_t height = 0; // guard
-        if (dash2 != std::string::npos) {
+        if (dash2 != std::string::npos) 
+        {
             std::string height_str = move_str.substr(dash2 + 1);
             try {
                 height = std::stoi(height_str);
-                if (height < 1 || height > 9) {
+                if (height < 1 || height > 9) 
+                {
                     throw std::invalid_argument("Ungültige Turmhöhe: " + height_str);
                 }
             } catch (const std::exception&) {
