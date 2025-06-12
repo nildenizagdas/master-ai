@@ -103,6 +103,8 @@ void Board::midgame()
     setGuard(6, 4, 1); // (E7)
 }
 
+
+
 // uses FEN: 3RG3/7/3r73/7/3b73/7/3BG3 r
 void Board::endgame()
 {
@@ -407,54 +409,45 @@ void Board::clearBoard()
     tower_heights.fill(0);
 }
 
-// parse FEN string and set the board accordingly
-void Board::parseFEN(const std::string& fen)
+//added by Ipek-Su (by 11/06/2025)
+void Board::parseFEN(const std::string& fen) 
 {
     clearBoard();
-
-    std::istringstream iss(fen);
-    std::string row_str;
-    int row = 0;
-
-    // rows are separated by '/'
-    while (std::getline(iss, row_str, '/') && row < 7) {
+    size_t spacePos = fen.find(' ');
+    std::string boardPart = fen.substr(0, spacePos);
+    
+    int row = 6; // Beginne bei Reihe 7 (unten)
+    std::istringstream iss(boardPart);
+    std::string rowStr;
+    
+    while (std::getline(iss, rowStr, '/') && row >= 0) 
+    {
         int col = 0;
-        for (size_t i = 0; i < row_str.length() && col < 7; ++i) {
-            if (const char c = row_str[i]; std::isdigit(c)) {
-                // empty fields
-                const int empty_count = c - '0';
-                if (empty_count < 1 || empty_count > 7 || col + empty_count > 7) {
-                    throw std::invalid_argument("Ungültige Anzahl leerer Felder in FEN");
+        for (char c : rowStr) 
+        {
+            if (isdigit(c)) 
+            {
+                col += (c - '0'); // Leere Felder überspringen
+            } 
+            else 
+            {
+                // Beispiel: 'r1' -> Roter Turm (Spieler 1)
+                if (c == 'r' || c == 'b') 
+                {
+                    char next = rowStr[&c - &rowStr[0] + 1];
+                    int height = isdigit(next) ? (next - '0') : 1;
+                    setTower(row, col, height, c == 'r' ? 1 : 0);
+                    col++;
                 }
-                col += empty_count;
-            } else if (c == 'R' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
-                // red guard (player 0)
-                setGuard(6 - row, col, 1); // Zeile umkehren: row -> 6-row
-                ++col;
-                ++i; // skip 'G'
-            } else if (c == 'B' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
-                // blue guard (player 1)
-                setGuard(6 - row, col, 0); // Zeile umkehren: row -> 6-row
-                ++col;
-                ++i; // skip 'G'
-            } else if ((c == 'r' || c == 'b') && i + 1 < row_str.length() && std::isdigit(row_str[i + 1])) {
-                // tower (r for red, b for blue)
-                const uint8_t height = row_str[i + 1] - '0';
-                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // Zeile umkehren: row -> 6-row
-                ++col;
-                ++i;
-            } else {
-                throw std::invalid_argument("Ungültiges Zeichen in FEN: " + std::string(1, c));
+                // Guards (RG/BG)
+                else if (c == 'R' || c == 'B') 
+                {
+                    setGuard(row, col, c == 'R' ? 1 : 0);
+                    col++;
+                }
             }
         }
-        if (col != 7) {
-            throw std::invalid_argument("Ungültige Zeilenlänge in FEN-Zeile " + std::to_string(row));
-        }
-        ++row;
-    }
-
-    if (row != 7) {
-        throw std::invalid_argument("FEN enthält nicht genau 7 Zeilen");
+        row--;
     }
 }
 
