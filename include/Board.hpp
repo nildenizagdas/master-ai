@@ -55,6 +55,13 @@ struct BoardChange {
 };
 
 
+struct Piece {
+   bool isEmpty;
+   uint8_t height; // 0 for guard
+   uint8_t player; // 0 for player 0, 1 for player 1
+};
+
+
 class Board
 {
 public:
@@ -71,13 +78,17 @@ public:
    void setTower(uint8_t row, uint8_t column, uint8_t height, uint8_t player);
    void setGuard(uint8_t row, uint8_t column, uint8_t player);
 
+   [[nodiscard]] Piece getPiece(int row, int col) const;
+   void deletePiece(int row, int col);
+
+
    [[nodiscard]] bool isOccupied(int row, int col) const;
-   [[nodiscard]] bool isPathClear(uint8_t from_row, uint8_t from_col, uint8_t to_row, uint8_t to_col) const;
    [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
    [[nodiscard]] uint8_t isGameOver() const;
    void doMove(const Move& move, uint8_t player);
    [[nodiscard]] Move randomNextMove(uint8_t player) const;
    void clearBoard();
+   [[nodiscard]] std::string toFEN() const;
    void parseFEN(const std::string& fen);
    [[nodiscard]] static std::vector<Move> parseMoves(const std::string& moves) ;
 
@@ -96,11 +107,11 @@ private:
    Bitboard owner = 0ULL;
 
    // index = row * 7 + column
-   std::array<uint8_t, 49> tower_heights{};
+   std::array<uint8_t, 49> towerHeights{};
 
    static void setBit(Bitboard& board, uint8_t row, uint8_t col);
    static void clearBit(Bitboard& board, uint8_t row, uint8_t col);
-   static bool isBitSet(Bitboard board, uint8_t row, uint8_t col);
+   static bool isBitSet(const Bitboard& board, uint8_t row, uint8_t col);
 };
 
 

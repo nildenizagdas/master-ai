@@ -254,7 +254,7 @@ TEST_F(TestBoard, UndoBoardChangeGuardCapturesTower) {
 TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
     board.startgame();
     Board original = board; // Copy for comparison
-    u_int8_t player = 0;
+    uint8_t player = 0;
     std::stack<BoardChange> changes;
     int j = 0;
 

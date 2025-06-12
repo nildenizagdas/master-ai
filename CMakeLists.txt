@@ -1,18 +1,21 @@
-cmake_minimum_required(VERSION 3.28)
+        cmake_minimum_required(VERSION 3.28)
 project(Master_AI)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(Master_AI
-        src/main.cpp
-        src/Board.cpp
-        src/MasterAI.cpp
-)
+# for .exe files
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-target_include_directories(Master_AI PRIVATE ${CMAKE_SOURCE_DIR}/include)
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(dependencies)
+add_subdirectory(src)
 
+
+
+##################
 # GoogleTest stuff
+##################
 
 include(FetchContent)
 FetchContent_Declare(

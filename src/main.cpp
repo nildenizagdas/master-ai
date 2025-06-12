@@ -2,27 +2,28 @@
 #include <iostream>
 #include "Board.hpp"
 #include "main.hpp"
+
+#include "Gui.hpp"
+
 #include "MasterAI.hpp"
 
 
 int main()
 {
 
-    // AIvsAI();{
     // benchmarkRandom();
 
     // negamaxVsAlphabeta();
     // benchmarkEvaluate();
 
-    Board board;
+    Gui gui;
+    gui.run();
 
-    board.parseFEN("4BG2/2RG2r11/5b11/7/7/7/7");
-    board.print();
-    SearchResult result = searchBestMove(board, 0, 2000000, 1, 3);
-    Move bestMove = result.bestMove;
-    bestMove.print();
-    std::cout<< static_cast<int>(bestMove.to_row) << static_cast<int>(bestMove.to_col) << std::endl;
-    std::cout <<"Score: " << result.score << std::endl;
+
+    // Board board;
+
+    // SearchResult searchResult = searchBestMove(board, 0, 1000, 1);
+
     return 0;
 }
 
@@ -148,7 +149,7 @@ void benchmarkRandom()
     board.print();
 }
 
-void AIvsAI()
+void AIvsAIRandom()
 {
     Board board;{}
     Move move{};
@@ -177,3 +178,28 @@ void AIvsAI()
     }
 }
 
+void AIvsAI(Board& board, uint8_t& currentPlayer, std::stack<BoardChange>& changes, std::chrono::time_point<std::chrono::high_resolution_clock>& startTime, const std::chrono::milliseconds time, const std::chrono::milliseconds moveDelay)
+{
+    Move move{};
+    std::vector<Move> moves{};
+    int i = 0;
+    const std::chrono::milliseconds timePerMove = time / 50; // about 24 moves per game, so divide time by 24 to get time per move
+    Board boardCopy = board; // copy the board to avoid changing the original board
+
+    while (board.isGameOver() == 2 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime) < time)
+    {
+        std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count())).bestMove;
+
+        changes.push(board.makeBoardChange(move, currentPlayer));
+        currentPlayer = !currentPlayer;
+        i++;
+
+        if (moveDelay.count() > 0) {
+            std::chrono::milliseconds pausedDuration = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+            std::this_thread::sleep_for(moveDelay);
+            startTime = std::chrono::high_resolution_clock::now() - pausedDuration;
+        }
+        boardCopy = board;
+    }
+}

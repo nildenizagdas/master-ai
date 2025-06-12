@@ -268,18 +268,18 @@ SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint3
         }
     }
 
-    std::cout << "Nodes per depth:\n";
-    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
-        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
-    }
-    std::cout << "Bester Zug: ";
-    result.bestMove.print();
+    // std::cout << "Nodes per depth:\n";
+    // for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+    //     std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    // }
+    // std::cout << "Bester Zug: ";
+    // result.bestMove.print();
 
     return result;
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth) {
+SearchResult searchBestMove(Board& board, const uint8_t currentPlayer,  const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth) {
 
     SearchResult result{};
     std::atomic killSwitch(false);
@@ -296,7 +296,7 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
     if(maxDepth != UINT32_MAX) {
         depth = maxDepth;
     } else {
-        depth = 2;
+        depth = 1;
     }
 
     SearchResult lastResult{};
@@ -307,10 +307,10 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
 
         if (function == 0) {
             //std::cout << "AlphaBeta: " << depth << std::endl;
-            lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+            lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch));
         } else {
             //std::cout << "Negamax: " << depth << std::endl;
-            lastResult = startNegamax(board, startPlayer, depth, std::ref(killSwitch));
+            lastResult = startNegamax(board, currentPlayer, depth, std::ref(killSwitch));
         }
 
         // use only completed searches as result
@@ -321,9 +321,6 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
         depth++;
 
         if (killSwitch || depth >= maxDepth) {
-            if (stopWatch.request_stop() == false) {
-                std::cout << "ERROR: clock_worker not stopping" << std::endl;
-            }
             break;
         }
 
