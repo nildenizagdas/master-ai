@@ -6,6 +6,7 @@
 #define GUISTATE_HPP
 
 #include <stack>
+#include <thread>
 
 #include "Board.hpp"
 #include <SFML/Graphics.hpp>
@@ -46,7 +47,7 @@ private:
 
 class PvPState final : public GuiState {
 public:
-    PvPState();
+    PvPState() = default;
     void load(sf::RenderWindow& window) override;
     void handleInput(Gui& gui, sf::RenderWindow& window) override;
 
@@ -66,6 +67,8 @@ public:
 private:
     Board board;
     int currentPlayer = 0;
+    std::stack<BoardChange> changes{};
+
 };
 
 class AIvAIState final : public GuiState {
@@ -77,5 +80,11 @@ public:
 private:
     Board board;
     uint8_t currentPlayer = 0;
+    std::stack<BoardChange> changes{};
+    bool isRunning = false;
+    std::chrono::time_point<std::chrono::high_resolution_clock> startTime;
+    std::chrono::milliseconds elapsedTime = std::chrono::milliseconds(0);
+    std::jthread worker;
+
 };
 #endif //GUISTATE_HPP

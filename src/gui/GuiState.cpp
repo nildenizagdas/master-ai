@@ -3,6 +3,10 @@
 //
 
 #include "GuiState.hpp"
+
+#include <main.hpp>
+#include <thread>
+
 #include "Gui.hpp"
 #include "Benchmarks.hpp"
 #include "Board.hpp"
@@ -52,7 +56,9 @@ void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
         gui.getStateManager().pushState(std::make_unique<PvPState>(), window);
     }
     ImGui::Button("Player vs AI");
-    ImGui::Button("AI vs AI");
+    if(ImGui::Button("AI vs AI")) {
+        gui.getStateManager().pushState(std::make_unique<AIvAIState>(), window);
+    }
 
     if(ImGui::Button("Benchmarks")) {
         gui.getStateManager().pushState(std::make_unique<BenchmarkState>(), window);
@@ -156,9 +162,6 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::End();
 }
 
-PvPState::PvPState() {
-    board.startgame();
-}
 
 void PvPState::load(sf::RenderWindow &window)
 {
@@ -226,12 +229,77 @@ void PvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
 
 }
 
+
 void AIvAIState::load(sf::RenderWindow &window) {
 }
 
 void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
-    Board board;
-    int currentPlayer = 0;
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
+
+    ImGui::Begin("AI vs AI", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+    // player = 2 for a board that can not be changed via drag and drop
+    uint8_t player = 2;
+    Gui::drawBoard(board, true, changes, player,70.f);
+    ImGui::SetWindowFontScale(0.5);
+    const float curserPosX = ImGui::GetCursorPosX();
+    ImGui::SetCursorPosX(curserPosX + 500.f);
+    std::chrono::milliseconds time(120000); // 2 minutes
+    std::chrono::milliseconds moveDelay(1000); // 1 second delay between moves
+    if (ImGui::Button("Start Game")) {
+        if (!isRunning)
+        {
+            isRunning = true;
+            startTime = std::chrono::high_resolution_clock::now();
+            worker = std::jthread([this, time, moveDelay] {
+                    AIvsAI(board, currentPlayer,  changes, startTime, time, moveDelay);
+                });
+        }
+    }
+
+    ImGui::SetWindowFontScale(0.65);
+    ImGui::SetCursorPosX(curserPosX + 508.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+    uint8_t isGameOver = 2;
+
+
+    if(isRunning)
+    {
+        isGameOver = board.isGameOver();
+        elapsedTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+    }
+
+    if (isGameOver != 2) {
+        currentPlayer = 2;
+        isRunning = false;
+        ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
+        ImGui::SetCursorPosX(curserPosX + 500.f);
+        if (ImGui::Button("Neues Spiel")) {
+            board.startgame();
+            currentPlayer = 0;
+            while (!changes.empty()) {
+                changes.pop();
+            }
+        }
+    } else if (isRunning && elapsedTime > time)
+    {
+        ImGui::Text("Zeit ist abgelaufen.");
+        isRunning = false;
+    } else {
+        ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
+    }
+    ImGui::SetCursorPosX(curserPosX);
+    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
+    if (ImGui::Button("Back to Main Menu")) {
+        // Pop the current state and return to the main menu
+        gui.getStateManager().popState(window);
+    }
+    ImGui::End();
 
 }
 

@@ -57,7 +57,7 @@ SearchResult startAlphaBeta(Board& board, uint8_t startPlayer, uint32_t maxDepth
 /// search for the best move for a player
 /// @param function 0 = alpha-beta, 1 = negamax
 /// @param maxDepth maximum depth (TEST ONLY)
-SearchResult searchBestMove(Board& board, uint8_t startPlayer, uint32_t timeLimitMs = 3000, uint8_t function = 0, uint32_t maxDepth = UINT32_MAX);
+SearchResult searchBestMove(Board& board, uint8_t currentPlayer, uint32_t timeLimitMs = 3000, uint8_t function = 0, uint32_t maxDepth = UINT32_MAX);
 
 void killerClock(uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch);
 
