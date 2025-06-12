@@ -47,6 +47,8 @@ struct AlphaBetaNode {
     BoardChange boardChange;
     int32_t alpha;
     int32_t beta;
+    int32_t alphaOrig;
+    int32_t betaOrig;
 };
 
 
