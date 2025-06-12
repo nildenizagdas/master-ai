@@ -7,8 +7,10 @@
 namespace asio = boost::asio;
 using json = nlohmann::json;
 
-int main() {
-    try {
+int main() 
+{
+    try 
+    {
         // 1. Verbindung zum Server
         asio::io_context io;
         asio::ip::tcp::socket socket(io);
@@ -24,7 +26,8 @@ int main() {
         Board board;
         char server_msg[8192];  // Großzügiger Puffer
 
-        while (true) {
+        while (true) 
+        {
             // 3. Spielzustand empfangen
             size_t bytes = socket.read_some(asio::buffer(server_msg));
             std::string msg_str(server_msg, bytes);
@@ -33,7 +36,8 @@ int main() {
             if (msg["end"]) break;
 
             // 4. Board updaten
-            if (!board.parseFEN(msg["board"])) {
+            if (!board.parseFEN(msg["board"])) 
+            {
                 std::cerr << "FEN-Parsing fehlgeschlagen!" << std::endl;
                 continue;
             }
@@ -58,4 +62,15 @@ int main() {
         return 1;
     }
     return 0;
+
+
+json msg = json::parse(server_msg);
+std::string fen = msg["board"];  // FEN vom Server
+
+if (!board.parseFEN(fen)) 
+{
+    std::cerr << "Ungültiges FEN: " << fen << std::endl;
+    continue;
+}
+
 }
