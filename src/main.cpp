@@ -2,7 +2,7 @@
 #include <iostream>
 #include "Board.hpp"
 #include "main.hpp"
-
+#include "Client.hpp"
 #include "Gui.hpp"
 
 #include "MasterAI.hpp"
@@ -16,9 +16,10 @@ int main()
     // negamaxVsAlphabeta();
     // benchmarkEvaluate();
 
-    Gui gui;
-    gui.run();
+    // Gui gui;
+    // gui.run();
 
+    client();
 
     // Board board;
 

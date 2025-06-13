@@ -19,6 +19,7 @@ target_link_libraries(Master_AI
         PUBLIC
         ImGui-SFML::ImGui-SFML
         nlohmann_json::nlohmann_json
+        ws2_32
 )
 
 
