@@ -1,11 +1,11 @@
-#include "Board.hpp"
-#include "MasterAI.hpp"
+#include <asio.hpp>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include <boost/asio.hpp>
+#include "Board.hpp"
+#include "MasterAI.hpp"
 
-namespace asio = boost::asio;
 using json = nlohmann::json;
+
 
 int main() {
     try {

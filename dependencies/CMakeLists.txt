@@ -36,4 +36,15 @@ set(IMGUI_SFML_FIND_SFML OFF CACHE BOOL "" FORCE)
 option(IMGUI_SFML_IMGUI_DEMO "Build imgui_demo.cpp" ON)
 FetchContent_MakeAvailable(imgui-sfml)
 
+# loads nlohmann/json from github
+FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
+FetchContent_MakeAvailable(json)
 
+# loads boost/asio from github ---> for gamesever client
+FetchContent_Declare(
+        asio
+        GIT_REPOSITORY https://github.com/chriskohlhoff/asio.git
+        GIT_TAG asio-1-34-2
+        GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(asio)
