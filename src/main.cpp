@@ -18,7 +18,7 @@ int main()
 
     board.parseFEN("4BG2/2RG2r11/5b11/7/7/7/7");
     board.print();
-    SearchResult result = searchBestMove(board, 0, 2000000, 1, 3);
+    SearchResult result = searchBestMove(board, 0, 5000, 0, 5, true);
     Move bestMove = result.bestMove;
     bestMove.print();
     std::cout<< static_cast<int>(bestMove.to_row) << static_cast<int>(bestMove.to_col) << std::endl;
