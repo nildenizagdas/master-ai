@@ -20,6 +20,8 @@ struct SearchResult {
     Move bestMove;
     std::vector<uint64_t> nodesPerDepth;
     bool complete;
+    bool alphaFail;
+    bool betaFail;
 };
 
 
@@ -52,12 +54,12 @@ struct AlphaBetaNode {
 
 
 SearchResult startNegamax(Board& board, uint8_t startPlayer, uint32_t maxDepth, const std::atomic<bool>& killSwitch );
-SearchResult startAlphaBeta(Board& board, uint8_t startPlayer, uint32_t maxDepth, const std::atomic<bool>& killSwitch);
+SearchResult startAlphaBeta(Board& board, uint8_t startPlayer, uint32_t maxDepth, const std::atomic<bool>& killSwitch, int32_t alpha = INT32_MIN, int32_t beta = INT32_MAX);
 
 /// search for the best move for a player
 /// @param function 0 = alpha-beta, 1 = negamax
 /// @param maxDepth maximum depth (TEST ONLY)
-SearchResult searchBestMove(Board& board, uint8_t currentPlayer, uint32_t timeLimitMs = 3000, uint8_t function = 0, uint32_t maxDepth = UINT32_MAX);
+SearchResult searchBestMove(Board& board, uint8_t startPlayer, uint32_t timeLimitMs = 3000, uint8_t function = 0, uint32_t maxDepth = UINT32_MAX, bool useAspirationWindow = false);
 
 void killerClock(uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch);
 

@@ -141,22 +141,24 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
     return result;
 }
 
-SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
+SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch, const int32_t alpha , const int32_t beta) {
     std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
 
     // push the root node
-    nodeStack.push({
-        {},
-        true,
-        board.getPossibleMoves(startPlayer),
-        0,
-        startPlayer,
-        0,
-        {},
-        INT32_MIN,
-        INT32_MAX,
-    });
+
+nodeStack.push({
+    {},
+    true,
+    board.getPossibleMoves(startPlayer),
+    0,
+    startPlayer,
+    0,
+    {},
+    alpha,
+    beta,
+});
+
     nodesPerDepth[0] = 1;
 
     SearchResult result{0, {}, nodesPerDepth, true};
@@ -196,6 +198,7 @@ SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint3
 
             } else {
                 result.score = node.player ? node.alpha : node.beta;
+
                 result.bestMove = node.bestMove;
                 nodeStack.pop();
             }
@@ -279,38 +282,65 @@ SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint3
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t currentPlayer,  const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth) {
+SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth, bool useAspirationWindow) {
 
     SearchResult result{};
     std::atomic killSwitch(false);
     const std::stop_source stopWatch;
 
 
-    // run extra thread for time management
+    // run extra thread for time management2
     // not multi threading in that sense
     std::jthread clock_worker(killerClock, timeLimitMs, stopWatch.get_token(),  std::ref( killSwitch) );
 
-    uint32_t depth;
 
-    // used for testing
-    if(maxDepth != UINT32_MAX) {
-        depth = maxDepth;
-    } else {
-        depth = 1;
-    }
+    uint32_t depth = 1;
 
     SearchResult lastResult{};
     result.complete = false;
 
+
     // iterative depth-first-search (DFS)
     while(true) {
 
+        // use alpha-beta
         if (function == 0) {
-            //std::cout << "AlphaBeta: " << depth << std::endl;
-            lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch));
+
+            if (useAspirationWindow && depth > 1) {
+
+                int32_t window = 10;
+                int32_t expected = result.score;
+                int32_t alpha = expected - window;
+                int32_t beta  = expected + window;
+
+                while (true) {
+                    lastResult = startAlphaBeta(board, startPlayer, depth, killSwitch, alpha, beta);
+
+                    if (!lastResult.complete) break;
+
+                    if (lastResult.score <= alpha) {
+                        // Fail-Low: extend window downwards
+                        expected = lastResult.score;
+                        window *= 2;
+                        alpha = lastResult.score - window;
+                    } else if (lastResult.score >= beta) {
+                        // Fail-High: extend window upwards
+                        window *= 2;
+                        beta = lastResult.score + window;
+                    } else {
+                        break;
+                    }
+                }
+
+            } else {
+                // Standard alpha-beta search without aspiration window
+                lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+            }
+
+        // use negamax
         } else {
             //std::cout << "Negamax: " << depth << std::endl;
-            lastResult = startNegamax(board, currentPlayer, depth, std::ref(killSwitch));
+            lastResult = startNegamax(board, startPlayer, depth, std::ref(killSwitch));
         }
 
         // use only completed searches as result
@@ -321,7 +351,10 @@ SearchResult searchBestMove(Board& board, const uint8_t currentPlayer,  const ui
         depth++;
 
         if (killSwitch || depth >= maxDepth) {
-            break;
+            if (stopWatch.request_stop() == false) {
+                std::cout << "ERROR: clock_worker not stopping" << std::endl;
+            }
+           break;
         }
 
     }
@@ -338,5 +371,4 @@ void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::ato
     }
 
     killSwitch = true;
-
 }

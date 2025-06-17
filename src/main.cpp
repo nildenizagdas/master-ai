@@ -11,6 +11,7 @@
 int main()
 {
 
+    // AIvsAI();{
     // benchmarkRandom();
 
     // negamaxVsAlphabeta();
