@@ -68,7 +68,9 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
         auto completeChild = [&](const int32_t score) {
             if (!node.isRoot) {
                 board.undoBoardChange(node.boardChange);
+                nodeStack.pop();
                 NegamaxNode& parent = nodeStack.top();
+
                 if (score > parent.bestScore) {
                     parent.bestScore = score;
                     parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
@@ -83,8 +85,8 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
 
         // winning move
         if (const int gameState = board.isGameOver(); gameState != 2) {
-            std::cout << "Winning move: " <<std::endl;
-            node.boardChange.move.print();
+            // std::cout << "Winning move: " <<std::endl;
+            // node.boardChange.move.print();
             completeChild(1000000);
             continue;
         }
@@ -131,12 +133,12 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
         }
     }
 
-    std::cout << "Nodes per depth:\n";
-    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
-        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
-    }
-    std::cout << "Bester Zug: ";
-    result.bestMove.print();
+    // std::cout << "Nodes per depth:\n";
+    // for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+    //     std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    // }
+    // std::cout << "Bester Zug: ";
+    // result.bestMove.print();
 
     return result;
 }
@@ -144,6 +146,8 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
 SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch, const int32_t alpha , const int32_t beta) {
     std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
+    constexpr int32_t p0Wins = -1000000;
+    constexpr int32_t p1Wins = 1000000;
 
     // push the root node
 
@@ -177,12 +181,10 @@ nodeStack.push({
         // non-root nodes: check if its best score is better than its parents best score
         // root nodes: set its score as result
         auto completeChild = [&](const int32_t score) {
-
             if (!node.isRoot) {
                 board.undoBoardChange(node.boardChange);
                 nodeStack.pop();
                 AlphaBetaNode& parent = nodeStack.top();
-
 
                 if (parent.player) {
                     if (score > parent.alpha) {
@@ -210,18 +212,30 @@ nodeStack.push({
             continue;
         }
 
+        // best possible move is already found for p1
+        if (node.player && node.alpha == p1Wins) {
+            completeChild(node.alpha);
+            continue;
+        }
+
+        // best possible move is already found for p0
+        if (!node.player && node.beta == p0Wins) {
+            completeChild(node.beta);
+            continue;
+        }
+
         const int gameState = board.isGameOver();
         // player 0 wins
         if (gameState == 0) {
             // std::cout << "Game over at depth " << node.depth  << ": state " << gameState << "\n";
-            completeChild(-1000000);
+            completeChild(p0Wins);
             continue;
         }
 
         // player 1 wins
         if (gameState == 1) {
             // std::cout << "Game over at depth " << node.depth + 1 << ": state " << gameState << "\n";
-            completeChild(1000000);
+            completeChild(p1Wins);
             continue;
         }
 
@@ -282,7 +296,7 @@ nodeStack.push({
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth, bool useAspirationWindow) {
+SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth, bool useAspirationWindow) {
 
     SearchResult result{};
     std::atomic killSwitch(false);
@@ -314,7 +328,7 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
                 int32_t beta  = expected + window;
 
                 while (true) {
-                    lastResult = startAlphaBeta(board, startPlayer, depth, killSwitch, alpha, beta);
+                    lastResult = startAlphaBeta(board, currentPlayer, depth, killSwitch, alpha, beta);
 
                     if (!lastResult.complete) break;
 
@@ -334,18 +348,23 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
 
             } else {
                 // Standard alpha-beta search without aspiration window
-                lastResult = startAlphaBeta(board, startPlayer, depth, std::ref(killSwitch));
+                lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch));
             }
 
         // use negamax
         } else {
             //std::cout << "Negamax: " << depth << std::endl;
-            lastResult = startNegamax(board, startPlayer, depth, std::ref(killSwitch));
+            lastResult = startNegamax(board, currentPlayer, depth, killSwitch);
         }
 
         // use only completed searches as result
         if(lastResult.complete) {
             result = lastResult;
+            if(currentPlayer ? result.score == 1000000 : result.score == -1000000) {
+                // force win for current player
+                // no need to search deeper
+                killSwitch = true;
+            }
         }
 
         depth++;
@@ -356,7 +375,6 @@ SearchResult searchBestMove(Board& board, const uint8_t startPlayer, const uint3
             }
            break;
         }
-
     }
 
     return result;
@@ -369,6 +387,6 @@ void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::ato
     while (!st.stop_requested() && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10)); // reduce CPU usage
     }
-
+    // std::cout << "KillerClock: Time limit reached or stop request received, stopping search..." << std::endl;
     killSwitch = true;
 }

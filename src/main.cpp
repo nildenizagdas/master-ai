@@ -15,12 +15,16 @@ int main()
     // benchmarkRandom();
 
     // negamaxVsAlphabeta();
+
+    alphaBetaCompareFeatures();
+
     // benchmarkEvaluate();
+
 
     // Gui gui;
     // gui.run();
 
-    client();
+    // client();
 
     // Board board;
 
@@ -36,29 +40,80 @@ void negamaxVsAlphabeta()
     board.print();
     std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
     std::cout << std::endl;
+
     std::cout << "Negamax:" << std::endl;
     auto start = std::chrono::high_resolution_clock::now();
     const SearchResult result = searchBestMove(board, 1, 6000, 1);
     auto end = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-    std::cout << "Bester Zug: ";
-    result.bestMove.print();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "Score: " << result.score << std::endl;
     std::cout << "Dauer: " << duration << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
     std::cout << std::endl;
-    std::cout << std::endl;
-    board.print();
 
     std::cout << "AlphaBeta:" << std::endl;
     start = std::chrono::high_resolution_clock::now();
     const SearchResult result2 = searchBestMove(board, 1, 600, 0);
     end = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-    std::cout << "Bester Zug: ";
-    result2.bestMove.print();
+    duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "Score: " << result2.score << std::endl;
     std::cout << "Dauer: " << duration << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result2.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result2.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result2.bestMove.print();
+    std::cout << std::endl;
 }
+
+void alphaBetaCompareFeatures()
+{
+    Board board;
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
+    board.print();
+    std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
+    std::cout << std::endl;
+
+
+    std::cout << "Alpha Beta:" << std::endl;
+    auto start = std::chrono::high_resolution_clock::now();
+    SearchResult result = searchBestMove(board, 1, 3000, 0, INT32_MAX, false);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Score: " << result.score << std::endl;
+    std::cout << "Dauer: " << duration.count() << "ms" << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << std::endl;
+
+    std::cout << "Alpha Beta mit Aspiration Windows:" << std::endl;
+    start = std::chrono::high_resolution_clock::now();
+    result = searchBestMove(board, 1, 3000, 0, INT32_MAX, true);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Score: " << result.score << std::endl;
+    std::cout << "Dauer: " << duration.count() << "ms" << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << std::endl;
+
+
+}
+
 
 void benchmarkEvaluate()
 {
