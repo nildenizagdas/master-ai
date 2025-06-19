@@ -2,14 +2,16 @@
 // Created by t_beh on 02.06.2025.
 //
 
-#include "GuiState.hpp"
 
-#include <main.hpp>
+
+
 #include <thread>
 
 #include "Gui.hpp"
 #include "Benchmarks.hpp"
 #include "Board.hpp"
+#include "GuiState.hpp"
+#include "main.hpp"
 
 
 void MainMenuState::load(sf::RenderWindow& window) {
@@ -73,14 +75,12 @@ void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
 
 void BenchmarkState::load(sf::RenderWindow& window)
 {
-    // set ImGui window size to match the SFML window size
-    const sf::Vector2u windowSize = window.getSize();
-    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
-    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
 }
 
 void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 {
+    float normalFontFactor = 0.5f;
+    float smallFontFactor = 0.3f;
 
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
@@ -89,23 +89,51 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 
 
     ImGui::Begin("Benchmarks", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
-    ImGui::SetWindowFontScale(0.75f);
+    ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+
+    // Draw changeable board with buttons
+    const float curser = ImGui::GetCursorPosX();
+
+    ImGui::SetWindowFontScale(0.3);
+    if (ImGui::Button("Start", ImVec2(100, 40))) {
+        board.startgame();
+    }
+
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(curser + 350.f/2 - 50);
+    if (ImGui::Button("Midgame", ImVec2(100, 40))) {
+        board.midgame();
+    }
+
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(curser + 250);
+    if (ImGui::Button("Endgame", ImVec2(100, 40))) {
+        board.endgame();
+    }
+
+    std::stack<BoardChange> change;
+    uint8_t currentPlayer = 0;
+    Gui::drawBoard(board, false, change, currentPlayer, 50.f);
+
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 400);
+    ImGui::SetWindowFontScale(normalFontFactor);
 
     if (ImGui::Button("Random Move Generation")) {
 
         randomMoveTime = Benchmark::randomMoveGeneration(board);
     }
     if (randomMoveTime > 0) {
-        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetWindowFontScale(smallFontFactor);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
         ImGui::Text("Generated %d moves in %d microseconds.", 10000, randomMoveTime);
-        ImGui::SetWindowFontScale(0.75);
+        ImGui::SetWindowFontScale(normalFontFactor);
     } else {
-        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetWindowFontScale(smallFontFactor);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
         ImGui::Text("");
-        ImGui::SetWindowFontScale(0.75);
+        ImGui::SetWindowFontScale(normalFontFactor);
     }
 
     if (ImGui::Button("Board Evaluation")) {
@@ -113,48 +141,42 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     }
 
     if (evaluateBoardTime > 0) {
-        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetWindowFontScale(smallFontFactor);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
         ImGui::Text("Evaluated board %d times in %d microseconds.", 10000, evaluateBoardTime);
-        ImGui::SetWindowFontScale(0.75);
+        ImGui::SetWindowFontScale(normalFontFactor);
     } else {
-        ImGui::SetWindowFontScale(0.5f);
+        ImGui::SetWindowFontScale(smallFontFactor);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
         ImGui::Text("");
-        ImGui::SetWindowFontScale(0.75);
+        ImGui::SetWindowFontScale(normalFontFactor);
+    }
+
+    ImGui::SetWindowFontScale(smallFontFactor);
+    ImGui::SliderInt("Suchzeit in ms", &timeLimitMs, 500, 100000, "%d ms");
+    ImGui::Checkbox("Aspiration Window", &useAspiration);
+
+    if (ImGui::Button("NodeCount Benchmark starten")) {
+        nodesPerDepth = Benchmark::nodeCount(board, 1, timeLimitMs, 0, useAspiration, false, false);
+
+        hasResult = true;
+    }
+
+    if (hasResult && !nodesPerDepth.empty()) {
+
+        if (ImPlot::BeginPlot("Nodes per Depth")) {
+            ImPlot::SetupAxes("Depth", "Nodes");
+            ImPlot::SetupFinish();
+            ImPlot::PlotBars("Nodes", nodesPerDepth.data(), static_cast<int>(nodesPerDepth.size()));
+            ImPlot::EndPlot();
+        }
     }
 
 
-    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 470));
-    const float curser = ImGui::GetCursorPosX();
 
-    ImGui::SetWindowFontScale(0.3);
-    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 420));
-    if (ImGui::Button("Start", ImVec2(100, 40))) {
-        board.startgame();
-    }
-
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x) - 350.f/2 - 50 - 70);
-    if (ImGui::Button("Midgame", ImVec2(100, 40))) {
-        board.midgame();
-    }
-
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 170));
-    if (ImGui::Button("Endgame", ImVec2(100, 40))) {
-        board.endgame();
-    }
-
-    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 420));
-    ImGui::SetCursorPosX(static_cast<float>(window.getSize().x - 420));
-    std::stack<BoardChange> change;
-    uint8_t currentPlayer = 0;
-    Gui::drawBoard(board, false, change, currentPlayer, 50.f);
-    ImGui::SetCursorPosX(curser);
 
     ImGui::SetWindowFontScale(0.75);
-    ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
     if (ImGui::Button("Back to Main Menu")) {
         // Pop the current state and return to the main menu
         gui.getStateManager().popState(window);

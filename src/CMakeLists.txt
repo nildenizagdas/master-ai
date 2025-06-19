@@ -12,15 +12,20 @@ add_executable(Master_AI
 target_include_directories(Master_AI PRIVATE
         ${CMAKE_SOURCE_DIR}/include
         ${CMAKE_SOURCE_DIR}/cmake-build-debug/_deps/asio-src/asio/include
+        ${CMAKE_SOURCE_DIR}/cmake-build-debug/_deps/implot-src
 )
 
+target_sources(Master_AI PRIVATE
+    ${CMAKE_SOURCE_DIR}/cmake-build-debug/_deps/implot-src/implot.cpp
+    ${CMAKE_SOURCE_DIR}/cmake-build-debug/_deps/implot-src/implot_items.cpp
+    ${CMAKE_SOURCE_DIR}/cmake-build-debug/_deps/implot-src/implot_demo.cpp
+)
 
 target_link_libraries(Master_AI
-        PUBLIC
+        PRIVATE
         ImGui-SFML::ImGui-SFML
         nlohmann_json::nlohmann_json
-        ws2_32
-)
+        ws2_32)
 
 
 include(Install.cmake)

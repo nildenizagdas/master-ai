@@ -360,6 +360,7 @@ SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uin
         // use only completed searches as result
         if(lastResult.complete) {
             result = lastResult;
+
             if(currentPlayer ? result.score == 1000000 : result.score == -1000000) {
                 // force win for current player
                 // no need to search deeper

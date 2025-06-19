@@ -13,6 +13,7 @@ Gui::Gui()
     if (!ImGui::SFML::Init(window)) {
         throw std::runtime_error("Failed to initialize ImGui-SFML");
     }
+    ImPlot::CreateContext();
     stateManager.pushState(std::make_unique<MainMenuState>(), window);
 
     // load font
@@ -45,6 +46,7 @@ void Gui::run() {
         ImGui::SFML::Render(window);
         window.display();
     }
+    ImPlot::DestroyContext();
     ImGui::SFML::Shutdown();
 }
 

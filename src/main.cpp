@@ -16,13 +16,13 @@ int main()
 
     // negamaxVsAlphabeta();
 
-    alphaBetaCompareFeatures();
+    // alphaBetaCompareFeatures();
 
     // benchmarkEvaluate();
 
 
-    // Gui gui;
-    // gui.run();
+    Gui gui;
+    gui.run();
 
     // client();
 

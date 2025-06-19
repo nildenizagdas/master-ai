@@ -5,6 +5,7 @@
 #include "Benchmarks.hpp"
 
 #include <chrono>
+#include <MasterAI.hpp>
 
 #include "Board.hpp"
 
@@ -25,16 +26,29 @@ int Benchmark::randomMoveGeneration(const Board& board, const int iterations) {
 }
 
 int Benchmark::evaluateBoard(const Board& board, const int iterations) {
-    int score;
 
     const auto start = std::chrono::high_resolution_clock::now();
 
     for (int i = 0; i < iterations*10; i++) {
-        score = board.evaluate(0);
+        int score = board.evaluate(0);
     }
 
     const auto end = std::chrono::high_resolution_clock::now();
     // return the duration in microseconds
     const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start) / 10; // average over 10 runs (iterations * 10 / 10 = iterations)
     return static_cast<int>(duration.count());
+}
+
+std::vector<uint64_t> Benchmark::nodeCount(
+    Board board,
+    const uint8_t startPlayer,
+    const int timeLimitMs,
+    const int function,
+    const bool aspirationWindow,
+    const bool moveOrdering,
+    const bool transpositionTable
+) {
+    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, INT32_MAX, aspirationWindow);
+
+    return result.nodesPerDepth;
 }

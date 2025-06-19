@@ -36,6 +36,14 @@ set(IMGUI_SFML_FIND_SFML OFF CACHE BOOL "" FORCE)
 option(IMGUI_SFML_IMGUI_DEMO "Build imgui_demo.cpp" ON)
 FetchContent_MakeAvailable(imgui-sfml)
 
+FetchContent_Declare(
+        implot
+        GIT_REPOSITORY https://github.com/epezent/implot.git
+        GIT_TAG v0.16
+        GIT_SHALLOW ON
+)
+FetchContent_MakeAvailable(implot)
+
 # loads nlohmann/json from github
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
 FetchContent_MakeAvailable(json)

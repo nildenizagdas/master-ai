@@ -7,9 +7,11 @@
 
 #include <stack>
 #include <thread>
+#include <SFML/Graphics.hpp>
+#include <implot.h>
 
 #include "Board.hpp"
-#include <SFML/Graphics.hpp>
+
 
 #include "Benchmarks.hpp"
 
@@ -39,10 +41,16 @@ public:
     void load(sf::RenderWindow& window) override;
     void handleInput(Gui& gui, sf::RenderWindow& window) override;
 private:
+    Board board;
     int randomMoveTime = 0;
     int evaluateBoardTime = 0;
-    Board board;
-
+    int timeLimitMs = 1000; // 1 second time limit for the AI search
+    int function = 0; // 0 = alpha-beta, 1 = negamax
+    bool useAspiration = false;
+    bool useMoveOrdering = false;
+    bool useTranspositionTable = false;
+    std::vector<uint64_t> nodesPerDepth = {};
+    bool hasResult = false;
 };
 
 class PvPState final : public GuiState {
