@@ -40,7 +40,7 @@
 //TODO : improve possibleMoves() usage e.g. via caching
 
 
-std::unordered_map<uint64_t, TTEntry> transpositionTable;
+
 
 enum class TTFlag { EXACT, LOWERBOUND, UPPERBOUND };
 
@@ -51,7 +51,7 @@ struct TTEntry {
     Move bestMove;
 };
 
-
+std::unordered_map<uint64_t, TTEntry> transpositionTable;
 
 
 void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player) {
