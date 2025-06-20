@@ -6,6 +6,7 @@
 #include "Gui.hpp"
 
 #include "MasterAI.hpp"
+#include "Benchmarks.hpp"
 
 
 int main()
@@ -23,6 +24,8 @@ int main()
 
     Gui gui;
     gui.run();
+
+
 
     // client();
 
@@ -83,7 +86,7 @@ void alphaBetaCompareFeatures()
 
     std::cout << "Alpha Beta:" << std::endl;
     auto start = std::chrono::high_resolution_clock::now();
-    SearchResult result = searchBestMove(board, 1, 3000, 0, INT32_MAX, false);
+    SearchResult result = searchBestMove(board, 1, 3000, 0);
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Score: " << result.score << std::endl;
@@ -98,7 +101,7 @@ void alphaBetaCompareFeatures()
 
     std::cout << "Alpha Beta mit Aspiration Windows:" << std::endl;
     start = std::chrono::high_resolution_clock::now();
-    result = searchBestMove(board, 1, 3000, 0, INT32_MAX, true);
+    result = searchBestMove(board, 1, 3000, 0, true);
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Score: " << result.score << std::endl;

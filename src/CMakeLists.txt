@@ -25,7 +25,9 @@ target_link_libraries(Master_AI
         PRIVATE
         ImGui-SFML::ImGui-SFML
         nlohmann_json::nlohmann_json
-        ws2_32)
-
+        )
+if(WIN32)
+    target_link_libraries(Master_AI PRIVATE ws2_32)
+endif()
 
 include(Install.cmake)

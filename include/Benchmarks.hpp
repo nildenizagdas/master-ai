@@ -13,7 +13,7 @@ namespace Benchmark {
 
     ///
     /// @param function: 0 = alpha-beta, 1 = negamax (negamax does not support any features)
-    std::vector<uint64_t> nodeCount(
+    std::vector<int> nodeCount(
     Board board,
     uint8_t startPlayer,
     int timeLimitMs,

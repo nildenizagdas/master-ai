@@ -41,7 +41,7 @@
 
 
 SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
-    const std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
+    const std::vector nodesPerDepth(maxDepth + 1, 0);
     std::stack<NegamaxNode> nodeStack;
 
     // push the root node
@@ -144,7 +144,7 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
 }
 
 SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch, const int32_t alpha , const int32_t beta) {
-    std::vector<uint64_t> nodesPerDepth(maxDepth + 1, 0);
+    std::vector nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
     constexpr int32_t p0Wins = -1000000;
     constexpr int32_t p1Wins = 1000000;
@@ -296,7 +296,7 @@ nodeStack.push({
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uint32_t timeLimitMs, const uint8_t function, const uint32_t maxDepth, bool useAspirationWindow) {
+SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uint32_t timeLimitMs, const uint8_t function, bool useAspirationWindow, const uint32_t maxDepth) {
 
     SearchResult result{};
     std::atomic killSwitch(false);

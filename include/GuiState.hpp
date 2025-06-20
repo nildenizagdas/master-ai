@@ -8,7 +8,7 @@
 #include <stack>
 #include <thread>
 #include <SFML/Graphics.hpp>
-#include <implot.h>
+
 
 #include "Board.hpp"
 
@@ -44,13 +44,11 @@ private:
     Board board;
     int randomMoveTime = 0;
     int evaluateBoardTime = 0;
-    int timeLimitMs = 1000; // 1 second time limit for the AI search
-    int function = 0; // 0 = alpha-beta, 1 = negamax
-    bool useAspiration = false;
-    bool useMoveOrdering = false;
-    bool useTranspositionTable = false;
-    std::vector<uint64_t> nodesPerDepth = {};
-    bool hasResult = false;
+    int timeLimitMs = 3000; // 1 second time limit for the AI search
+    std::vector<int> result = {};
+    int groups;
+    bool useLogScale = false;
+    bool hasResult[3] = {false, false, false};
 };
 
 class PvPState final : public GuiState {

@@ -6,11 +6,16 @@
 
 
 #include <thread>
+#include <implot.h>
+
 
 #include "Gui.hpp"
 #include "Benchmarks.hpp"
 #include "Board.hpp"
 #include "GuiState.hpp"
+
+#include <ranges>
+
 #include "main.hpp"
 
 
@@ -92,9 +97,11 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
 
-
+    /////////////////////////////////////
     // Draw changeable board with buttons
-    const float curser = ImGui::GetCursorPosX();
+    float curserX = ImGui::GetCursorPosX();
+    const float curserY = ImGui::GetCursorPosY();
+
 
     ImGui::SetWindowFontScale(0.3);
     if (ImGui::Button("Start", ImVec2(100, 40))) {
@@ -102,13 +109,13 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     }
 
     ImGui::SameLine();
-    ImGui::SetCursorPosX(curser + 350.f/2 - 50);
+    ImGui::SetCursorPosX(curserX + 350.f/2 - 50);
     if (ImGui::Button("Midgame", ImVec2(100, 40))) {
         board.midgame();
     }
 
     ImGui::SameLine();
-    ImGui::SetCursorPosX(curser + 250);
+    ImGui::SetCursorPosX(curserX + 250);
     if (ImGui::Button("Endgame", ImVec2(100, 40))) {
         board.endgame();
     }
@@ -116,25 +123,36 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     std::stack<BoardChange> change;
     uint8_t currentPlayer = 0;
     Gui::drawBoard(board, false, change, currentPlayer, 50.f);
+    // board end
+    /////////////////////////////////////
 
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 400);
+
+    /////////////////////////////////////
+    // draw parallel to board
+    ImGui::SetCursorPosY(curserY);
+    curserX = ImGui::GetCursorPosX();
+    float xOffset = 500;
+    ImGui::SetCursorPosX(xOffset);
     ImGui::SetWindowFontScale(normalFontFactor);
 
     if (ImGui::Button("Random Move Generation")) {
 
         randomMoveTime = Benchmark::randomMoveGeneration(board);
     }
+
     if (randomMoveTime > 0) {
         ImGui::SetWindowFontScale(smallFontFactor);
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::SetCursorPosX(xOffset + 50);
         ImGui::Text("Generated %d moves in %d microseconds.", 10000, randomMoveTime);
         ImGui::SetWindowFontScale(normalFontFactor);
     } else {
         ImGui::SetWindowFontScale(smallFontFactor);
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::SetCursorPosX(xOffset + 50);
         ImGui::Text("");
         ImGui::SetWindowFontScale(normalFontFactor);
     }
+
+    ImGui::SetCursorPosX(xOffset);
 
     if (ImGui::Button("Board Evaluation")) {
         evaluateBoardTime = Benchmark::evaluateBoard(board);
@@ -142,38 +160,91 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 
     if (evaluateBoardTime > 0) {
         ImGui::SetWindowFontScale(smallFontFactor);
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::SetCursorPosX(xOffset + 50);
         ImGui::Text("Evaluated board %d times in %d microseconds.", 10000, evaluateBoardTime);
         ImGui::SetWindowFontScale(normalFontFactor);
     } else {
         ImGui::SetWindowFontScale(smallFontFactor);
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 50);
+        ImGui::SetCursorPosX(xOffset + 50);
         ImGui::Text("");
         ImGui::SetWindowFontScale(normalFontFactor);
     }
+    // end draw parallel to board
+    /////////////////////////////////////
 
+    ImGui::SetCursorPosX(curserX);
+    ImGui::SetCursorPosY(500);
+    ImGui::Text("Verringerung der Suchtiefe durch Optimierungen:");
     ImGui::SetWindowFontScale(smallFontFactor);
-    ImGui::SliderInt("Suchzeit in ms", &timeLimitMs, 500, 100000, "%d ms");
-    ImGui::Checkbox("Aspiration Window", &useAspiration);
+    ImGui::SetNextItemWidth(200);
+    ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 1000, 10000);
 
     if (ImGui::Button("NodeCount Benchmark starten")) {
-        nodesPerDepth = Benchmark::nodeCount(board, 1, timeLimitMs, 0, useAspiration, false, false);
+        std::fill(hasResult, hasResult + 3, false);
 
-        hasResult = true;
+        result.clear();
+
+        std::vector<int> negamaxNodes{};
+        std::jthread searchWorker1([&]() {
+            // run the search in a separate thread to avoid blocking the GUI
+            negamaxNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 1, false, false, false);
+            hasResult[0] = true;
+        });
+
+        std::vector<int> abNodes{};
+        std::jthread searchWorker2([&]() {
+            abNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, false, false);
+            hasResult[1] = true;
+        });
+
+        std::vector<int> awNodes{};
+        std::jthread searchWorker3([&]() {
+            awNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, false, false);
+            hasResult[2] = true;
+        });
+
+        searchWorker1.join();
+        searchWorker2.join();
+        searchWorker3.join();
+
+
+        // calculate max depth for the plot
+        groups = static_cast<int>(std::max({ awNodes.size(), negamaxNodes.size(), abNodes.size() })) +1 ;
+
+
+        negamaxNodes.resize(groups, 0);
+        abNodes.resize(groups, 0);
+        awNodes.resize(groups, 0);
+
+        result.reserve(3*groups);
+        result.insert(result.end(), negamaxNodes.begin(), negamaxNodes.end());
+        result.insert(result.end(), abNodes.begin(), abNodes.end());
+        result.insert(result.end(), awNodes.begin(), awNodes.end());
     }
 
-    if (hasResult && !nodesPerDepth.empty()) {
+    // does not work yet, probably because of <= 0 values in the plot
+    // ImGui::SameLine();
+    // ImGui::SetCursorPosX(curserX + 350);
+    // ImGui::Checkbox("Log scale", &useLogScale);
+
+
+    if (hasResult[0] && hasResult[1] && hasResult[2]) {
+        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window"};
+        const int items = 3;
 
         if (ImPlot::BeginPlot("Nodes per Depth")) {
-            ImPlot::SetupAxes("Depth", "Nodes");
+            if (useLogScale) {
+                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
+            } else {
+                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Linear);
+            }
+            ImPlot::SetupLegend(ImPlotLocation_East, ImPlotLegendFlags_Outside);
+            ImPlot::SetupAxes("Nodes", "Depth");
             ImPlot::SetupFinish();
-            ImPlot::PlotBars("Nodes", nodesPerDepth.data(), static_cast<int>(nodesPerDepth.size()));
+            ImPlot::PlotBarGroups(labels, result.data(), items, groups, 0.67f, 0, ImPlotBarsFlags_Horizontal);
             ImPlot::EndPlot();
         }
     }
-
-
-
 
     ImGui::SetWindowFontScale(0.75);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);

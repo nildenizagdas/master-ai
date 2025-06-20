@@ -39,7 +39,7 @@ int Benchmark::evaluateBoard(const Board& board, const int iterations) {
     return static_cast<int>(duration.count());
 }
 
-std::vector<uint64_t> Benchmark::nodeCount(
+std::vector<int> Benchmark::nodeCount(
     Board board,
     const uint8_t startPlayer,
     const int timeLimitMs,
@@ -48,7 +48,7 @@ std::vector<uint64_t> Benchmark::nodeCount(
     const bool moveOrdering,
     const bool transpositionTable
 ) {
-    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, INT32_MAX, aspirationWindow);
+    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow);
 
     return result.nodesPerDepth;
 }
