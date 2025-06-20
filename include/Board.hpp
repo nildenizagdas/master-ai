@@ -67,6 +67,7 @@ class Board
 public:
 
    Board();
+   uint64_t getHash() const;
    void print() const;
 
    void startgame();
