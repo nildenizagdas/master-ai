@@ -180,10 +180,11 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 1000, 10000);
 
     if (ImGui::Button("NodeCount Benchmark starten")) {
-        std::fill(hasResult, hasResult + 3, false);
+        std::fill_n(hasResult, 4, false);
 
         result.clear();
 
+        // negamax
         std::vector<int> negamaxNodes{};
         std::jthread searchWorker1([&]() {
             // run the search in a separate thread to avoid blocking the GUI
@@ -191,35 +192,47 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
             hasResult[0] = true;
         });
 
+        // standard alpha-beta
         std::vector<int> abNodes{};
         std::jthread searchWorker2([&]() {
             abNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, false, false);
             hasResult[1] = true;
         });
 
+        // aspiration window alpha-beta
         std::vector<int> awNodes{};
         std::jthread searchWorker3([&]() {
             awNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, false, false);
             hasResult[2] = true;
         });
 
+        // move ordering alpha-beta
+        std::vector<int> moNodes{};
+        std::jthread searchWorker4([&]() {
+            moNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, true, false);
+            hasResult[3] = true;
+        });
+
         searchWorker1.join();
         searchWorker2.join();
         searchWorker3.join();
+        searchWorker4.join();
 
 
         // calculate max depth for the plot
-        groups = static_cast<int>(std::max({ awNodes.size(), negamaxNodes.size(), abNodes.size() })) +1 ;
+        groups = static_cast<int>(std::max({ awNodes.size(), negamaxNodes.size(), abNodes.size(), moNodes.size() })) +1 ;
 
 
         negamaxNodes.resize(groups, 0);
         abNodes.resize(groups, 0);
         awNodes.resize(groups, 0);
+        moNodes.resize(groups, 0);
 
-        result.reserve(3*groups);
+        result.reserve(4*groups);
         result.insert(result.end(), negamaxNodes.begin(), negamaxNodes.end());
         result.insert(result.end(), abNodes.begin(), abNodes.end());
         result.insert(result.end(), awNodes.begin(), awNodes.end());
+        result.insert(result.end(), moNodes.begin(), moNodes.end());
     }
 
     // does not work yet, probably because of <= 0 values in the plot
@@ -228,9 +241,10 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     // ImGui::Checkbox("Log scale", &useLogScale);
 
 
-    if (hasResult[0] && hasResult[1] && hasResult[2]) {
-        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window"};
-        const int items = 3;
+    // check if all results are available
+    if (std::all_of(std::begin(hasResult), std::end(hasResult), [](const bool r){ return r; })) {
+        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window", "Move Ordering"};
+        const int items = 4;
 
         if (ImPlot::BeginPlot("Nodes per Depth")) {
             if (useLogScale) {
@@ -312,6 +326,7 @@ void PvPState::handleInput(Gui &gui, sf::RenderWindow &window) {
     }
     ImGui::End();
 }
+
 
 void PvAIState::load(sf::RenderWindow &window) {
 }

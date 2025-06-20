@@ -340,6 +340,21 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     return moves;
 }
 
+bool Board::isCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool occupied = isOccupied(move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return occupied && enemyOwnsTarget;
+}
+
+bool Board::isStack(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the same player
+    const bool occupied = isOccupied(move.to_row, move.to_col);
+    const bool ownsTarget = isBitSet(owner, move.to_row, move.to_col) == (player == 1);
+    return occupied && ownsTarget;
+}
+
+
 /* check if the game is over
  0 = player 0 wins
  1 = player 1 wins

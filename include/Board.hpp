@@ -84,6 +84,13 @@ public:
 
    [[nodiscard]] bool isOccupied(int row, int col) const;
    [[nodiscard]] std::vector<Move> getPossibleMoves(uint8_t player) const;
+
+   // check if a move is a capture move
+   [[nodiscard]] bool isCapture(const Move &move, uint8_t player) const;
+
+   // check if a move is a stack move (moving a tower onto another tower)
+   [[nodiscard]] bool isStack(const Move &move, uint8_t player) const;
+
    [[nodiscard]] uint8_t isGameOver() const;
    void doMove(const Move& move, uint8_t player);
    [[nodiscard]] Move randomNextMove(uint8_t player) const;

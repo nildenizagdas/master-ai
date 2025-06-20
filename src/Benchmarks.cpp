@@ -48,7 +48,7 @@ std::vector<int> Benchmark::nodeCount(
     const bool moveOrdering,
     const bool transpositionTable
 ) {
-    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow);
+    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow, moveOrdering);
 
     return result.nodesPerDepth;
 }

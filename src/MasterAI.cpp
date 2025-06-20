@@ -8,7 +8,6 @@
 #include <vector>
 
 
-
 // DEADLINE: 21.05.25
 //TODO : implement alpha beta pruning Til
 //TODO : implement time management Til
@@ -38,6 +37,24 @@
 //TODO : implement parallel search
 //TODO : implement distributed search
 //TODO : improve possibleMoves() usage e.g. via caching
+
+
+
+void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player) {
+    std::sort(moves.begin(), moves.end(), [&](const Move& a, const Move& b) {
+        // Priorität: Capture > Stack > Rest
+        const bool aCap = board.isCapture(a, player);
+        const bool bCap = board.isCapture(b, player);
+        if (aCap != bCap) return aCap > bCap;
+        const bool aStack = board.isStack(a, player);
+        const bool bStack = board.isStack(b, player);
+        if (aStack != bStack) return aStack > bStack;
+        // Optional: größere Höhe bevorzugen
+        if (a.height != b.height) return a.height > b.height;
+        // Fallback: lexikographisch
+        return a < b;
+    });
+}
 
 
 SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch) {
@@ -143,25 +160,36 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
     return result;
 }
 
-SearchResult startAlphaBeta(Board& board, const uint8_t startPlayer, const uint32_t maxDepth, const std::atomic<bool>& killSwitch, const int32_t alpha , const int32_t beta) {
+SearchResult startAlphaBeta(
+    Board& board,
+    const uint8_t startPlayer,
+    const uint32_t maxDepth,
+    const std::atomic<bool>& killSwitch,
+    const bool useMoveOrdering,
+    const int32_t alpha,
+    const int32_t beta
+    )
+{
     std::vector nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
     constexpr int32_t p0Wins = -1000000;
     constexpr int32_t p1Wins = 1000000;
 
     // push the root node
-
-nodeStack.push({
-    {},
-    true,
-    board.getPossibleMoves(startPlayer),
-    0,
-    startPlayer,
-    0,
-    {},
-    alpha,
-    beta,
-});
+    nodeStack.push({
+        {},
+        true,
+        board.getPossibleMoves(startPlayer),
+        0,
+        startPlayer,
+        0,
+        {},
+        alpha,
+        beta,
+    });
+    if (useMoveOrdering) {
+        orderMoves(board, nodeStack.top().possibleMoves, startPlayer);
+    }
 
     nodesPerDepth[0] = 1;
 
@@ -265,6 +293,7 @@ nodeStack.push({
             }
 
             const BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
+
             nodeStack.push({
                 {},
                 false,
@@ -276,6 +305,10 @@ nodeStack.push({
                 node.alpha,
                 node.beta,
             });
+            if (useMoveOrdering) {
+                orderMoves(board, nodeStack.top().possibleMoves, !node.player);
+            }
+
             node.moveIndex++;
             result.nodesPerDepth[node.depth+1]++;
         }
@@ -296,7 +329,7 @@ nodeStack.push({
 }
 
 
-SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uint32_t timeLimitMs, const uint8_t function, bool useAspirationWindow, const uint32_t maxDepth) {
+SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uint32_t timeLimitMs, const uint8_t function, bool useAspirationWindow, bool useMoveOrdering, const uint32_t maxDepth) {
 
     SearchResult result{};
     std::atomic killSwitch(false);
@@ -328,7 +361,7 @@ SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uin
                 int32_t beta  = expected + window;
 
                 while (true) {
-                    lastResult = startAlphaBeta(board, currentPlayer, depth, killSwitch, alpha, beta);
+                    lastResult = startAlphaBeta(board, currentPlayer, depth, killSwitch, useMoveOrdering, alpha, beta);
 
                     if (!lastResult.complete) break;
 
@@ -348,7 +381,7 @@ SearchResult searchBestMove(Board& board, const uint8_t currentPlayer, const uin
 
             } else {
                 // Standard alpha-beta search without aspiration window
-                lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch));
+                lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch), useMoveOrdering);
             }
 
         // use negamax
