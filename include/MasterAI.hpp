@@ -62,6 +62,7 @@ SearchResult startAlphaBeta(
     uint32_t maxDepth,
     const std::atomic<bool>& killSwitch,
     bool useMoveOrdering = true,
+    bool useTranspositionTable = true,
     int32_t alpha = INT32_MIN,
     int32_t beta = INT32_MAX
 );
@@ -76,6 +77,7 @@ SearchResult searchBestMove(
     uint8_t function = 0,
     bool useAspirationWindow = false,
     bool useMoveOrdering = false,
+    bool useTranspositionTable = false,
     uint32_t maxDepth = UINT32_MAX
 );
 

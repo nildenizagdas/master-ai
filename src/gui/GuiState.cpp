@@ -180,7 +180,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 1000, 10000);
 
     if (ImGui::Button("NodeCount Benchmark starten")) {
-        std::fill_n(hasResult, 4, false);
+        std::fill_n(hasResult, 5, false);
 
         result.clear();
 
@@ -213,10 +213,18 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
             hasResult[3] = true;
         });
 
+        // transposition table alpha-beta
+        std::vector<int> ttNodes{};
+        std::jthread searchWorker5([&]() {
+            ttNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, false, true);
+            hasResult[4] = true;
+        });
+
         searchWorker1.join();
         searchWorker2.join();
         searchWorker3.join();
         searchWorker4.join();
+        searchWorker5.join();
 
 
         // calculate max depth for the plot
@@ -227,12 +235,14 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         abNodes.resize(groups, 0);
         awNodes.resize(groups, 0);
         moNodes.resize(groups, 0);
+        ttNodes.resize(groups, 0);
 
-        result.reserve(4*groups);
+        result.reserve(5*groups);
         result.insert(result.end(), negamaxNodes.begin(), negamaxNodes.end());
         result.insert(result.end(), abNodes.begin(), abNodes.end());
         result.insert(result.end(), awNodes.begin(), awNodes.end());
         result.insert(result.end(), moNodes.begin(), moNodes.end());
+        result.insert(result.end(), ttNodes.begin(), ttNodes.end());
     }
 
     // does not work yet, probably because of <= 0 values in the plot
@@ -243,8 +253,8 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 
     // check if all results are available
     if (std::all_of(std::begin(hasResult), std::end(hasResult), [](const bool r){ return r; })) {
-        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window", "Move Ordering"};
-        const int items = 4;
+        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window", "Move Ordering", "Transposition Table"};
+        const int items = 5;
 
         if (ImPlot::BeginPlot("Nodes per Depth")) {
             if (useLogScale) {

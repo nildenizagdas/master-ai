@@ -16,6 +16,47 @@ Board::Board()
     startgame();
 }
 
+uint64_t Board::getHash(const uint8_t player) const {
+    // Zobrist-tables: [pieceType][row][col][height]
+    // pieceType: 0=tower0, 1=tower1, 2=guard0, 3=guard1
+    // height: 0-9 (max 9 for tower)
+    static bool initialized = false;
+    static uint64_t zobrist[4][7][7][10] = {};
+    static uint64_t zobristPlayer[2] = {}; // extra random values for player 0 and 1
+    if (!initialized) {
+        std::mt19937_64 rng(0xBEEF1234);
+        for (int p = 0; p < 4; ++p)
+            for (int r = 0; r < 7; ++r)
+                for (int c = 0; c < 7; ++c)
+                    for (int h = 0; h < 10; ++h)
+                        zobrist[p][r][c][h] = rng();
+        zobristPlayer[0] = rng();
+        zobristPlayer[1] = rng();
+        initialized = true;
+    }
+    uint64_t hash = 0;
+    for (int row = 0; row < 7; ++row) {
+        for (int col = 0; col < 7; ++col) {
+            if (isBitSet(towers, row, col)) {
+                int h = towerHeights[row * 7 + col];
+                if (isBitSet(owner, row, col)) {
+                    hash ^= zobrist[1][row][col][h]; // tower1
+                } else {
+                    hash ^= zobrist[0][row][col][h]; // tower0
+                }
+            } else if (isBitSet(guards, row, col)) {
+                if (isBitSet(owner, row, col)) {
+                    hash ^= zobrist[3][row][col][0]; // guard1
+                } else {
+                    hash ^= zobrist[2][row][col][0]; // guard0
+                }
+            }
+        }
+    }
+    hash ^= zobristPlayer[player]; // include player to move
+    return hash;
+}
+
 void Board::print() const
 {
     std::cout << "\n";
@@ -507,7 +548,7 @@ void Board::parseFEN(const std::string& fen)
     // rows are separated by '/'
     while (std::getline(iss, row_str, '/') && row < 7) {
         int col = 0;
-        for (size_t i = 0; i < row_str.length() && col < 7; ++i) {
+        for (size_t i = 0; i < row_str.length() && col < 7; ++col) {
             if (const char c = row_str[i]; std::isdigit(c)) {
                 // empty fields
                 const int empty_count = c - '0';
@@ -683,8 +724,4 @@ bool Board::operator==(const Board &other) const {
         (~owner && guards) == (~other.owner && other.guards) &&
         std::equal(std::begin(towerHeights), std::end(towerHeights), std::begin(other.towerHeights));
 }
-
-
-
-
 

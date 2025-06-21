@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
+#include <unordered_map>
 #include <vector>
 using Bitboard = uint64_t;
 
@@ -62,12 +63,21 @@ struct Piece {
 };
 
 
+enum class TTFlag { EXACT, LOWERBOUND, UPPERBOUND };
+
+struct TTEntry {
+   int32_t score;
+   uint32_t depth;
+   TTFlag flag;
+   Move bestMove;
+};
+
 class Board
 {
 public:
 
    Board();
-   uint64_t getHash() const;
+   uint64_t getHash(uint8_t player) const;
    void print() const;
 
    void startgame();
@@ -107,6 +117,7 @@ public:
    bool operator==(const Board& other) const;
    bool operator!=(const Board& other) const { return !(*this == other); }
 
+   std::unordered_map<uint64_t, TTEntry> transpositionTable;
 private:
    // bitboard = 64 bit int -> each bit represents a field on the board so 64bit could store a 8x8 board
    Bitboard towers = 0ULL;

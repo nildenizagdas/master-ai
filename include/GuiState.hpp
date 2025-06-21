@@ -48,7 +48,7 @@ private:
     std::vector<int> result = {};
     int groups;
     bool useLogScale = false;
-    bool hasResult[4] = {false, false, false, false};
+    bool hasResult[5] = {false, false, false, false, false};
 };
 
 class PvPState final : public GuiState {

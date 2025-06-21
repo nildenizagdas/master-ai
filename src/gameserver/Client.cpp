@@ -53,7 +53,7 @@ int client() {
 
                 board.parseFEN(fen);
                 // board.print();
-                SearchResult result = searchBestMove(board, !player, std::min(2400, msg["time"].get<int>()-200), 0, true, true);
+                SearchResult result = searchBestMove(board, !player, std::min(2400, msg["time"].get<int>()-200), 0, true, true, true);
                 Move m = result.bestMove;
 
                 // 7. Zug im Server-Format senden
