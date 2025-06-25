@@ -72,8 +72,12 @@ public:
 
 private:
     Board board;
-    int currentPlayer = 0;
+    uint8_t currentPlayer = 2;
+    uint8_t chosenPlayer = 2;
     std::stack<BoardChange> changes{};
+    bool startGame = false;
+    std::jthread AiThread;
+    std::atomic_bool AiThreadRunning = false;
 
 };
 
