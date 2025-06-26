@@ -4,6 +4,8 @@
 
 #ifndef BENCHMARKS_HPP
 #define BENCHMARKS_HPP
+#include <chrono>
+
 #include "Board.hpp"
 
 namespace Benchmark {
@@ -14,14 +16,30 @@ namespace Benchmark {
     ///
     /// @param function: 0 = alpha-beta, 1 = negamax (negamax does not support any features)
     std::vector<int> nodeCount(
-    Board board,
-    uint8_t startPlayer,
-    int timeLimitMs,
-    int function,
-    bool aspirationWindow,
-    bool moveOrdering,
-    bool transpositionTable
+        Board board,
+        uint8_t startPlayer,
+        int timeLimitMs,
+        int function,
+        bool aspirationWindow,
+        bool moveOrdering,
+        bool transpositionTable,
+        bool print = false
     );
+
+    // Returns the time it takes to completely search to a certain depth with the given parameters
+    std::chrono::milliseconds timePerDepth(
+        Board board,
+        uint8_t startPlayer,
+        int depths,
+        int function,
+        bool aspirationWindow,
+        bool moveOrdering,
+        bool transpositionTable,
+        bool print = false
+    );
+
+
+
 }
 
 

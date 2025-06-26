@@ -11,8 +11,8 @@ Gui::Gui()
 {
     window.create(sf::VideoMode({1200, 800}), "Master AI", sf::Style::Titlebar | sf::Style::Close);
     const auto desktop = sf::VideoMode::getDesktopMode();
-    const u_int x = (desktop.size.x - 1200) / 2;
-    const u_int y = (desktop.size.y - 800) / 2;
+    const uint64_t x = (desktop.size.x - 1200) / 2;
+    const uint64_t y = (desktop.size.y - 800) / 2;
     window.setPosition(sf::Vector2i(static_cast<int>(x), static_cast<int>(y)));
     window.setFramerateLimit(60);
     if (!ImGui::SFML::Init(window)) {

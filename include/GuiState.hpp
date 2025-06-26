@@ -46,9 +46,9 @@ private:
     int evaluateBoardTime = 0;
     int timeLimitMs = 3000; // 1 second time limit for the AI search
     std::vector<int> result = {};
-    int groups;
+    int groups = 0;
     bool useLogScale = false;
-    bool hasResult[5] = {false, false, false, false, false};
+    bool hasResult[6] = {false, false, false, false, false, false};
 };
 
 class PvPState final : public GuiState {
@@ -92,9 +92,11 @@ private:
     uint8_t currentPlayer = 0;
     std::stack<BoardChange> changes{};
     bool isRunning = false;
+    bool isGameOver = false;
     std::chrono::time_point<std::chrono::high_resolution_clock> startTime;
     std::chrono::milliseconds elapsedTime = std::chrono::milliseconds(0);
     std::jthread worker;
+    const std::stop_source stopWatch;
 
 };
 #endif //GUISTATE_HPP

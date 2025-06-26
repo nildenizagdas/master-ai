@@ -46,9 +46,53 @@ std::vector<int> Benchmark::nodeCount(
     const int function,
     const bool aspirationWindow,
     const bool moveOrdering,
-    const bool transpositionTable
+    const bool transpositionTable,
+    const bool print
 ) {
     SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow, moveOrdering, transpositionTable);
 
+    if (print) {
+        std::cout << "Score: " << result.score << std::endl;
+        std::cout << "Nodes per depth:\n";
+        for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+            std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+        }
+        std::cout << "Bester Zug: ";
+        result.bestMove.print();
+        std::cout << std::endl;
+    }
     return result.nodesPerDepth;
+}
+
+std::chrono::milliseconds Benchmark::timePerDepth(
+    Board board,
+    const uint8_t startPlayer,
+    const int depths,
+    const int function,
+    const bool aspirationWindow,
+    const bool moveOrdering,
+    const bool transpositionTable,
+    const bool print
+) {
+
+    const std::chrono::high_resolution_clock::time_point start = std::chrono::high_resolution_clock::now();
+    SearchResult result = searchBestMove(board, startPlayer, UINT32_MAX, function, aspirationWindow, moveOrdering, transpositionTable, depths);
+    const std::chrono::high_resolution_clock::time_point end = std::chrono::high_resolution_clock::now();
+    const std::chrono::milliseconds duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    if (print) {
+        std::cout << "Features: AW: " << std::boolalpha << aspirationWindow
+                  << ", MO: " << moveOrdering
+                  << ", TT: " << transpositionTable << std::endl;
+        std::cout << "Score: " << result.score << std::endl;
+        std::cout << "Nodes per depth:\n";
+        for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+            std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+        }
+        std::cout << "Bester Zug: ";
+        result.bestMove.print();
+        std::cout << "Benötigte Zeit: " << duration.count() << " ms" << std::endl;
+        std::cout << std::endl;
+    }
+
+    return duration;
 }

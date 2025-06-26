@@ -548,7 +548,7 @@ void Board::parseFEN(const std::string& fen)
     // rows are separated by '/'
     while (std::getline(iss, row_str, '/') && row < 7) {
         int col = 0;
-        for (size_t i = 0; i < row_str.length() && col < 7; ++col) {
+        for (size_t i = 0; i < row_str.length() && col < 7; ++i) {
             if (const char c = row_str[i]; std::isdigit(c)) {
                 // empty fields
                 const int empty_count = c - '0';
@@ -698,7 +698,7 @@ int32_t Board::evaluate(uint8_t player) const
     {
         const int index = __builtin_ctzll(player1Towers);
         player1Towers &= player1Towers - 1;
-        score += towerHeights[index] * 100; // 10 points per height
+        score += towerHeights[index] * 100; // 100 points per height
     }
 
     // minimizing
@@ -706,7 +706,7 @@ int32_t Board::evaluate(uint8_t player) const
     {
         const int index = __builtin_ctzll(player0Towers);
         player0Towers &= player0Towers - 1;
-        score -= towerHeights[index] * 100; // -10 points per enemy height
+        score -= towerHeights[index] * 100; // -100 points per enemy height
     }
 
     // bonus if player has more possible moves than enemy (mobility and center control)

@@ -178,13 +178,13 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 
     ImGui::SetCursorPosX(curserX);
     ImGui::SetCursorPosY(500);
-    ImGui::Text("Verringerung der Suchtiefe durch Optimierungen:");
+    ImGui::Text("Vergrößerung der Suchtiefe durch Optimierungen:");
     ImGui::SetWindowFontScale(smallFontFactor);
     ImGui::SetNextItemWidth(200);
     ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 1000, 10000);
 
     if (ImGui::Button("NodeCount Benchmark starten")) {
-        std::fill_n(hasResult, 5, false);
+        std::fill_n(hasResult, 6, false);
 
         result.clear();
 
@@ -193,6 +193,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         std::jthread searchWorker1([&]() {
             // run the search in a separate thread to avoid blocking the GUI
             negamaxNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 1, false, false, false);
+
             hasResult[0] = true;
         });
 
@@ -200,6 +201,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         std::vector<int> abNodes{};
         std::jthread searchWorker2([&]() {
             abNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, false, false);
+
             hasResult[1] = true;
         });
 
@@ -207,6 +209,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         std::vector<int> awNodes{};
         std::jthread searchWorker3([&]() {
             awNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, false, false);
+
             hasResult[2] = true;
         });
 
@@ -214,6 +217,8 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         std::vector<int> moNodes{};
         std::jthread searchWorker4([&]() {
             moNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, true, false);
+
+
             hasResult[3] = true;
         });
 
@@ -221,18 +226,26 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         std::vector<int> ttNodes{};
         std::jthread searchWorker5([&]() {
             ttNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, false, false, true);
+
             hasResult[4] = true;
         });
 
+        // contest mode (all optimizations)
+        std::vector<int> contestNodes{};
+        std::jthread searchWorker6([&]() {
+            contestNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, true, true);
+            hasResult[5] = true;
+        });
         searchWorker1.join();
         searchWorker2.join();
         searchWorker3.join();
         searchWorker4.join();
         searchWorker5.join();
+        searchWorker6.join();
 
 
         // calculate max depth for the plot
-        groups = static_cast<int>(std::max({ awNodes.size(), negamaxNodes.size(), abNodes.size(), moNodes.size() })) +1 ;
+        groups = static_cast<int>(std::max({ awNodes.size(), negamaxNodes.size(), abNodes.size(), moNodes.size(), ttNodes.size(), contestNodes.size()})) +1 ;
 
 
         negamaxNodes.resize(groups, 0);
@@ -240,13 +253,15 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         awNodes.resize(groups, 0);
         moNodes.resize(groups, 0);
         ttNodes.resize(groups, 0);
+        contestNodes.resize(groups, 0);
 
-        result.reserve(5*groups);
+        result.reserve(6*groups);
         result.insert(result.end(), negamaxNodes.begin(), negamaxNodes.end());
         result.insert(result.end(), abNodes.begin(), abNodes.end());
         result.insert(result.end(), awNodes.begin(), awNodes.end());
         result.insert(result.end(), moNodes.begin(), moNodes.end());
         result.insert(result.end(), ttNodes.begin(), ttNodes.end());
+        result.insert(result.end(), contestNodes.begin(), contestNodes.end());
     }
 
     // does not work yet, probably because of <= 0 values in the plot
@@ -257,8 +272,8 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 
     // check if all results are available
     if (std::all_of(std::begin(hasResult), std::end(hasResult), [](const bool r){ return r; })) {
-        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window", "Move Ordering", "Transposition Table"};
-        const int items = 5;
+        const char*  labels[]   = {"Negamax","AlphaBeta","Aspiration Window", "Move Ordering", "Transposition Table", "Contest Mode"};
+        const int items = 6;
 
         if (ImPlot::BeginPlot("Nodes per Depth")) {
             if (useLogScale) {
@@ -400,9 +415,15 @@ void PvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
                 AiThread = std::jthread([this] { // Thread im State
                     AiThreadRunning = true;
                     Board newBoard = board;
-                    const SearchResult searchResult = searchBestMove(newBoard, currentPlayer, 2000, 0, false, false, true);
-                board.undoBoardChange(changes.top());
-                changes.pop();    changes.push(board.makeBoardChange(searchResult.bestMove, currentPlayer));
+                    // std::vector<Move> moves = newBoard.getPossibleMoves(currentPlayer);
+                    // newBoard.print();
+                    // std::cout << "Mögliche Züge der KI:" << std::endl;
+                    // for (int i = 0; i < moves.size(); i++) {
+                    //     moves[i].print();
+                    // }
+                    // std::cout << std::endl;
+                    const SearchResult searchResult = searchBestMove(newBoard, currentPlayer, 3000, 0, true, true, true);
+                    changes.push(board.makeBoardChange(searchResult.bestMove, currentPlayer));
                     currentPlayer = !currentPlayer;
                     AiThreadRunning = false;
                 });
@@ -464,6 +485,7 @@ void AIvAIState::load(sf::RenderWindow &window) {
 }
 
 void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
+
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
@@ -479,34 +501,74 @@ void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
     const float curserPosX = ImGui::GetCursorPosX();
     ImGui::SetCursorPosX(curserPosX + 500.f);
     std::chrono::milliseconds time(120000); // 2 minutes
-    std::chrono::milliseconds moveDelay(1000); // 1 second delay between moves
-    if (ImGui::Button("Start Game")) {
-        if (!isRunning)
-        {
+    std::chrono::milliseconds moveDelay(0); // delay between moves for better visualization
+
+    if (!isRunning && !isGameOver) { // game did not start yet
+        if (ImGui::Button("Spiel starten")) {
             isRunning = true;
-            startTime = std::chrono::high_resolution_clock::now();
+
+
+
             worker = std::jthread([this, time, moveDelay] {
-                    AIvsAI(board, currentPlayer,  changes, startTime, time, moveDelay);
-                });
+
+                Move move{};
+                int i = 0;
+                const std::chrono::milliseconds timePerMove = time / 50; // about 50 moves per game, so divide time by 50 to get time per move
+                Board boardCopy = board; // copy the board to avoid changing the original board
+                startTime = std::chrono::high_resolution_clock::now();
+                const std::stop_token& st = stopWatch.get_token();
+
+                while (board.isGameOver() == 2 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime) < time)
+                {
+                    std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+                    if (currentPlayer == 0) {
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 0, false, false, true).bestMove;
+                    } else {
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),0, true, true, true).bestMove;
+                    }
+
+                    changes.push(board.makeBoardChange(move, currentPlayer));
+
+                    currentPlayer = !currentPlayer;
+                    i++;
+
+                    if (moveDelay.count() > 0) {
+                        std::chrono::milliseconds pausedDuration = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+                        std::this_thread::sleep_for(moveDelay);
+                        startTime = std::chrono::high_resolution_clock::now() - pausedDuration;
+                    }
+
+                    boardCopy = board;
+                    if (st.stop_requested()) {
+                        break; // exit the loop if the stop token is requested
+                    }
+                }
+                isRunning = false;
+                isGameOver = true;
+            });
         }
-    }
-
-    ImGui::SetWindowFontScale(0.65);
-    ImGui::SetCursorPosX(curserPosX + 508.f);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
-    uint8_t isGameOver = 2;
-
-
-    if(isRunning)
-    {
+    } else if (isRunning) { // game is running
+        ImGui::Text("Spiel läuft...");
+        ImGui::SetWindowFontScale(0.65);
+        ImGui::SetCursorPosX(curserPosX + 508.f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+        ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
         isGameOver = board.isGameOver();
         elapsedTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
-    }
 
-    if (isGameOver != 2) {
+    } else if (!isRunning && isGameOver) { // one player lost
+
+        ImGui::SetWindowFontScale(0.65);
+        ImGui::SetCursorPosX(curserPosX + 508.f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
         currentPlayer = 2;
         isRunning = false;
-        ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
+        if (board.isGameOver() == 2) {
+            ImGui::Text("Zeit ist abgelaufen.");
+        } else {
+            ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
+        }
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
         ImGui::SetCursorPosX(curserPosX + 500.f);
         if (ImGui::Button("Neues Spiel")) {
@@ -515,17 +577,15 @@ void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
             while (!changes.empty()) {
                 changes.pop();
             }
+            isGameOver = false;
         }
-    } else if (isRunning && elapsedTime > time)
-    {
-        ImGui::Text("Zeit ist abgelaufen.");
-        isRunning = false;
-    } else {
-        ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
     }
+
+
     ImGui::SetCursorPosX(curserPosX);
     ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
     if (ImGui::Button("Back to Main Menu")) {
+        stopWatch.request_stop(); // request stop for the worker thread
         // Pop the current state and return to the main menu
         gui.getStateManager().popState(window);
     }

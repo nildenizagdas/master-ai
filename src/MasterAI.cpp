@@ -8,6 +8,9 @@
 #include <vector>
 #include <unordered_map>
 
+constexpr int32_t p0Wins = -10000;
+constexpr int32_t p1Wins = 10000;
+
 
 // DEADLINE: 21.05.25
 //TODO : implement alpha beta pruning Til
@@ -46,16 +49,16 @@
 
 void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player) {
     std::sort(moves.begin(), moves.end(), [&](const Move& a, const Move& b) {
-        // Priorität: Capture > Stack > Rest
+        // priority: Capture > Stack > Rest
         const bool aCap = board.isCapture(a, player);
         const bool bCap = board.isCapture(b, player);
         if (aCap != bCap) return aCap > bCap;
         const bool aStack = board.isStack(a, player);
         const bool bStack = board.isStack(b, player);
         if (aStack != bStack) return aStack > bStack;
-        // Optional: größere Höhe bevorzugen
+        // Optional: sort by height of the tower
         if (a.height != b.height) return a.height > b.height;
-        // Fallback: lexikographisch
+        // Fallback: lexicographical order
         return a < b;
     });
 }
@@ -178,8 +181,6 @@ SearchResult startAlphaBeta(
     std::vector nodesPerDepth(maxDepth + 1, 0);
     std::stack<AlphaBetaNode> nodeStack;
     static size_t ttHits = 0;
-    constexpr int32_t p0Wins = -1000000;
-    constexpr int32_t p1Wins = 1000000;
     board.transpositionTable.clear(); // clear transposition table at the start of the search
 
     // std::cout << "TT Hits: " << ttHits << "\n";
@@ -220,23 +221,24 @@ SearchResult startAlphaBeta(
         auto completeChild = [&](const int32_t score) {
             if (!node.isRoot) {
 
-                // create transposition table entry
-                TTEntry entry;
-                entry.depth = node.depth;
-                entry.bestMove = node.bestMove;
+                if (node.bestMove != Move{} && score != p0Wins && score != p1Wins) {
+                    // create transposition table entry
+                    TTEntry entry{};
+                    entry.depth = node.depth;
+                    entry.bestMove = node.bestMove;
 
-                const int32_t entryScore = score;
+                    const int32_t entryScore = score;
 
-                if (entryScore <= node.alphaOrig) {
-                    entry.flag = TTFlag::UPPERBOUND;
-                } else if (entryScore >= node.betaOrig) {
-                    entry.flag = TTFlag::LOWERBOUND;
-                } else {
-                    entry.flag = TTFlag::EXACT;
+                    if (entryScore <= node.alphaOrig) {
+                        entry.flag = TTFlag::UPPERBOUND;
+                    } else if (entryScore >= node.betaOrig) {
+                        entry.flag = TTFlag::LOWERBOUND;
+                    } else {
+                        entry.flag = TTFlag::EXACT;
+                    }
+                    entry.score = score;
+                    board.transpositionTable[board.getHash(node.player)] = entry;
                 }
-                entry.score = score;
-                board.transpositionTable[board.getHash(node.player)] = entry;
-
 
                 board.undoBoardChange(node.boardChange);
                 nodeStack.pop();
@@ -261,29 +263,6 @@ SearchResult startAlphaBeta(
                 nodeStack.pop();
             }
         };
-
-
-        if (useTranspositionTable) {
-            uint64_t hash = board.getHash(node.player);
-            auto it = board.transpositionTable.find(hash);
-            if (it != board.transpositionTable.end()) {
-                ++ttHits;
-                TTEntry& entry = it->second;
-                if (entry.depth >= node.depth) {
-                    switch (entry.flag) {
-                        case TTFlag::EXACT:
-                            completeChild(entry.score);
-                            continue;
-                        case TTFlag::LOWERBOUND:
-                            node.alpha = std::max(node.alpha, entry.score);
-                            break;
-                        case TTFlag::UPPERBOUND:
-                            node.beta = std::min(node.beta, entry.score);
-                            break;
-                    }
-                }
-            }
-        }
 
         // Alpha-Beta cutoff
         if (node.alpha >= node.beta) {
@@ -322,6 +301,33 @@ SearchResult startAlphaBeta(
         if (node.depth >= maxDepth) {
             completeChild(board.evaluate(node.player));
             continue;
+        }
+
+        // transposition table lookup after other checks
+        if (useTranspositionTable) {
+            uint64_t hash = board.getHash(node.player);
+            auto it = board.transpositionTable.find(hash);
+            if (it != board.transpositionTable.end()) {
+                ++ttHits;
+                TTEntry& entry = it->second;
+                if (entry.depth >= node.depth) {
+                    // if (entry.bestMove == Move{}) {
+                    //     std::cerr << "Warning: Transposition table hit with empty bestMove at depth " << node.depth << std::endl;
+                    // }
+                    node.bestMove = entry.bestMove; // set best move from transposition table
+                    switch (entry.flag) {
+                        case TTFlag::EXACT:
+                            completeChild(entry.score);
+                            continue;
+                        case TTFlag::LOWERBOUND:
+                            node.alpha = std::max(node.alpha, entry.score);
+                            break;
+                        case TTFlag::UPPERBOUND:
+                            node.beta = std::min(node.beta, entry.score);
+                            break;
+                    }
+                }
+            }
         }
 
 
@@ -393,6 +399,7 @@ SearchResult searchBestMove(
     const uint32_t maxDepth) {
 
     SearchResult result{};
+    result.bestMove = board.getPossibleMoves(currentPlayer)[0]; // default move, will be overwritten by search
     std::atomic killSwitch(false);
     const std::stop_source stopWatch;
 
@@ -416,7 +423,7 @@ SearchResult searchBestMove(
 
             if (useAspirationWindow && depth > 1) {
 
-                int32_t window = 10;
+                int32_t window = 30;
                 int32_t expected = result.score;
                 int32_t alpha = expected - window;
                 int32_t beta  = expected + window;
@@ -428,13 +435,14 @@ SearchResult searchBestMove(
 
                     if (lastResult.score <= alpha) {
                         // Fail-Low: extend window downwards
-                        expected = lastResult.score;
-                        window *= 2;
+                        window += 100;
                         alpha = lastResult.score - window;
+
                     } else if (lastResult.score >= beta) {
                         // Fail-High: extend window upwards
-                        window *= 2;
+                        window += 100;
                         beta = lastResult.score + window;
+
                     } else {
                         break;
                     }
@@ -455,7 +463,7 @@ SearchResult searchBestMove(
         if(lastResult.complete) {
             result = lastResult;
 
-            if(currentPlayer ? result.score == 1000000 : result.score == -1000000) {
+            if(currentPlayer ? result.score == p1Wins : result.score == p0Wins) {
                 // force win for current player
                 // no need to search deeper
                 killSwitch = true;
@@ -464,12 +472,18 @@ SearchResult searchBestMove(
 
         depth++;
 
-        if (killSwitch || depth >= maxDepth) {
+        if (killSwitch || depth > maxDepth) {
             if (stopWatch.request_stop() == false) {
                 std::cout << "ERROR: clock_worker not stopping" << std::endl;
             }
            break;
         }
+    }
+
+    std::vector<Move> moves = board.getPossibleMoves(currentPlayer);
+
+    if (std::ranges::find(moves, result.bestMove) == moves.end()) {
+        std::cout << "ERROR: Wrong Move generated" << std::endl;
     }
 
     return result;
