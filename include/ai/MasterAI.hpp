@@ -11,7 +11,7 @@
 #include <stop_token>
 #include <thread>
 
-#include "Board.hpp"
+#include "../board/Board.hpp"
 #include <vector>
 #include <utility>
 

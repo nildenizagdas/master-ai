@@ -30,9 +30,9 @@ FetchContent_MakeAvailable(googletest)
 # Now simply link against gtest or gtest_main as needed. Eg
 add_executable(TestMaster_AI
         tests/TestBoard.cpp
-        src/Board.cpp
+        src/board/Board.cpp
         tests/TestMasterAI.cpp
-        src/MasterAI.cpp
+        src/ai/MasterAI.cpp
 )
 
 target_link_libraries(TestMaster_AI PRIVATE gtest gtest_main)

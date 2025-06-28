@@ -1,7 +1,7 @@
 //
 // Created by t_beh on 24.04.2025.
 //
-#include "Board.hpp"
+#include "../../include/board/Board.hpp"
 #include <cmath>
 #include <random>
 #include <sstream>

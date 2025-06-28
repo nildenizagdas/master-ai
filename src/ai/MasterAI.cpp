@@ -1,4 +1,4 @@
-#include "MasterAI.hpp"
+#include "../../include/ai/MasterAI.hpp"
 
 #include <chrono>
 #include <climits>

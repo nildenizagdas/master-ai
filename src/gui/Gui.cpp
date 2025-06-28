@@ -2,9 +2,12 @@
 // Created by t_beh on 02.06.2025.
 //
 
-#include "Gui.hpp"
-#include "imgui_internal.h"
+#include "imgui-SFML.h"
 #include "implot.h"
+#include "imgui_internal.h"
+
+#include "gui/Gui.hpp"
+#include "main.hpp"
 
 
 Gui::Gui()
@@ -19,7 +22,13 @@ Gui::Gui()
         throw std::runtime_error("Failed to initialize ImGui-SFML");
     }
     ImPlot::CreateContext();
-    stateManager.pushState(std::make_unique<MainMenuState>(), window);
+    mainMenuState = std::make_unique<MainMenuState>(window);
+    pvpState = std::make_unique<PvPState>();
+    pvAIState = std::make_unique<PvAIState>();
+    aIvAIState = std::make_unique<AIvAIState>();
+    benchmarkState = std::make_unique<BenchmarkState>();
+
+    currentState = std::move(mainMenuState);
 
     // load font
     ImGuiIO& io = ImGui::GetIO();
@@ -46,17 +55,13 @@ void Gui::run() {
             ImGui::SFML::ProcessEvent(window, *event);
         }
         ImGui::SFML::Update(window, dt);
-        stateManager.handleInput(*this, window);
+        currentState->handleInput(*this, window);
         window.clear();
         ImGui::SFML::Render(window);
         window.display();
     }
     ImPlot::DestroyContext();
     ImGui::SFML::Shutdown();
-}
-
-StateManager& Gui::getStateManager() {
-    return stateManager;
 }
 
 

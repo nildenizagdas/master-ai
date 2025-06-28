@@ -2,12 +2,12 @@
 // Created by til on 6/5/25.
 //
 
-#include "Benchmarks.hpp"
 
 #include <chrono>
-#include <MasterAI.hpp>
 
-#include "Board.hpp"
+#include "ai/MasterAI.hpp"
+#include "benchmarks/Benchmarks.hpp"
+#include "board/Board.hpp"
 
 int Benchmark::randomMoveGeneration(const Board& board, const int iterations) {
     Move move{};

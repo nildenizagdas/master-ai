@@ -4,7 +4,8 @@
 
 #include <fstream>
 #include <gtest/gtest.h>
-#include "MasterAI.hpp"
+
+#include "ai/MasterAI.hpp"
 
 class TestMasterAI : public ::testing::Test {
 protected:

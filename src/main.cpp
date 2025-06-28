@@ -1,12 +1,10 @@
 #include <chrono>
 #include <iostream>
-#include "Board.hpp"
-#include "main.hpp"
-#include "Client.hpp"
-#include "Gui.hpp"
 
-#include "MasterAI.hpp"
-#include "Benchmarks.hpp"
+#include "board/Board.hpp"
+#include "main.hpp"
+#include "gui/Gui.hpp"
+#include "ai/MasterAI.hpp"
 
 
 int main()
@@ -21,7 +19,6 @@ int main()
 
     // benchmarkEvaluate();
 
-
     Gui gui;
     gui.run();
 
@@ -30,7 +27,7 @@ int main()
     // board.print();
     // int depth = 10;
     // uint8_t player = 0;
-    // std::jthread searchWorker1([&]() {
+    // std::jthread searchWorker1pro([&]() {
     //     std::chrono::milliseconds time = Benchmark::timePerDepth(board, player, depth, 0, false, false, true, true);
     // });
     // std::jthread searchWorker2([&]() {

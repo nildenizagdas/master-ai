@@ -2,13 +2,13 @@
 // Created by t_beh on 30.04.2025.
 //
 
-#include <Board.hpp>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <stack>
 #include <string>
 
+#include "board/Board.hpp"
 
 
 class TestBoard : public ::testing::Test {

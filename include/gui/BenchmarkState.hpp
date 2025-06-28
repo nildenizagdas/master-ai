@@ -1,0 +1,41 @@
+//
+// Created by til on 6/27/25.
+//
+
+#ifndef BENCHMARKSTATE_HPP
+#define BENCHMARKSTATE_HPP
+
+#include "GuiState.hpp"
+
+class BenchmarkState final : public GuiState
+{
+public:
+    BenchmarkState() = default;
+    void handleInput(Gui& gui, sf::RenderWindow& window) override;
+private:
+    Board board;
+
+    // Board Benchmarks
+    int randomMoveTime = 0;
+    int evaluateBoardTime = 0;
+
+    // Nodes per depth
+    int timeLimitMs = 3000; // 1 second time limit for the AI search
+    std::vector<int> result = {};
+    int groups = 0;
+    bool useLogScale = false;
+    bool hasResult[6] = {false, false, false, false, false, false};
+
+    // time for depth
+    std::jthread searchWorker;
+    bool useAspirationWindow = false;
+    bool useMoveOrdering = false;
+    bool useTranspositionTable = false;
+    bool isSearchRunning = false;
+    int time = 0;
+    int maxDepth = 0;
+};
+
+
+
+#endif //BENCHMARKSTATE_HPP
