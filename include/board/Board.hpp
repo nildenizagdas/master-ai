@@ -102,6 +102,9 @@ public:
    // check if a move is a stack move (moving a tower onto another tower)
    [[nodiscard]] bool isStack(const Move &move, uint8_t player) const;
 
+   // checks whether a move is not a capture or stack
+   [[nodiscard]] bool isQuiet(const Move &move, uint8_t player) const;
+
    [[nodiscard]] uint8_t isGameOver() const;
    void doMove(const Move& move, uint8_t player);
    [[nodiscard]] Move randomNextMove(uint8_t player) const;

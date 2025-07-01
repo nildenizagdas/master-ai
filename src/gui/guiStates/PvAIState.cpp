@@ -75,7 +75,7 @@ void PvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
                     //     moves[i].print();
                     // }
                     // std::cout << std::endl;
-                    const SearchResult searchResult = searchBestMove(newBoard, currentPlayer, 3000, 0, true, true, true);
+                    const SearchResult searchResult = searchBestMove(newBoard, currentPlayer, 3000, 0, true, true, true, true);
                     changes.push(board.makeBoardChange(searchResult.bestMove, currentPlayer));
                     currentPlayer = !currentPlayer;
                     AiThreadRunning = false;

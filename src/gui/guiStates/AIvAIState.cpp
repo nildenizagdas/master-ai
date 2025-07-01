@@ -47,9 +47,9 @@ void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
                 {
                     std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
                     if (currentPlayer == 0) {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 0, false, false, true).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 0, true, true, true, false).bestMove;
                     } else {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),0, true, true, true).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),0, true, true, true, true).bestMove;
                     }
 
                     changes.push(board.makeBoardChange(move, currentPlayer));

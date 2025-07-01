@@ -107,7 +107,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::Text("Nodes Per Depth");
     ImGui::SetWindowFontScale(smallFontFactor);
     ImGui::SetNextItemWidth(200);
-    ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 1000, 10000);
+    ImGui::InputInt("Suchzeit in ms", &timeLimitMs, 100, 1000);
     if (timeLimitMs < 0) {
         timeLimitMs = 0; // prevent negative time limit
     } else if (timeLimitMs > UINT_MAX) {
@@ -163,7 +163,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         // contest mode (all optimizations)
         std::vector<int> contestNodes{};
         std::jthread searchWorker6([&]() {
-            contestNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, true, true);
+            contestNodes = Benchmark::nodeCount(board, 1, timeLimitMs, 0, true, true, true, true);
             hasResult[5] = true;
         });
         searchWorker1.join();
@@ -237,10 +237,11 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::SameLine();
     ImGui::SetCursorPosX(ImGui::GetCursorPosX()+20.f);
     ImGui::Checkbox("Move Ordering", &useMoveOrdering);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX()+20.f);
 
     ImGui::Checkbox("Transposition Table", &useTranspositionTable);
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX()+20.f);
+    ImGui::Checkbox("Late Move Reduction", &useLateMoveReduction);
 
     if (maxDepth > 0) {
         ImGui::SameLine();
@@ -249,8 +250,8 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         if (ImGui::Button("Starte Suche") && !isSearchRunning) {
             searchWorker = std::jthread([this] {
                 isSearchRunning = true;
-                const std::chrono::milliseconds timeMs = Benchmark::timePerDepth(board, 1, maxDepth, 0, useAspirationWindow, useMoveOrdering, useTranspositionTable);
-                time = static_cast<int>(std::chrono::duration_cast<std::chrono::seconds>(timeMs).count());
+                const std::chrono::milliseconds timeMs = Benchmark::timePerDepth(board, 1, maxDepth, 0, useAspirationWindow, useMoveOrdering, useTranspositionTable, useLateMoveReduction);
+                time = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(timeMs).count());
                 isSearchRunning = false;
             });
         }
@@ -260,7 +261,7 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         ImGui::SameLine();
         ImGui::Text("%c", "|/-\\"[static_cast<int>(ImGui::GetTime() * 4) & 3]);
     } else if (time > 0) {
-        ImGui::Text("Die Suche hat %d Sekunden gedauert.", time);
+        ImGui::Text("Die Suche hat %d ms gedauert.", time);
     } else {
         ImGui::Text("");
     }

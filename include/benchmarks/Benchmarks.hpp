@@ -20,9 +20,10 @@ namespace Benchmark {
         uint8_t startPlayer,
         int timeLimitMs,
         int function,
-        bool aspirationWindow,
-        bool moveOrdering,
-        bool transpositionTable,
+        bool aspirationWindow = false,
+        bool moveOrdering = false,
+        bool transpositionTable = false,
+        bool useLateMoveReduction = false,
         bool print = false
     );
 
@@ -32,9 +33,10 @@ namespace Benchmark {
         uint8_t startPlayer,
         int depths,
         int function,
-        bool aspirationWindow,
-        bool moveOrdering,
-        bool transpositionTable,
+        bool aspirationWindow = false,
+        bool moveOrdering = false,
+        bool transpositionTable = false,
+        bool useLateMoveReduction = false,
         bool print = false
     );
 

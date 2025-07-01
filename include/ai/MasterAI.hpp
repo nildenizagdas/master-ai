@@ -7,13 +7,10 @@
 
 
 #include <atomic>
-#include <limits>
 #include <stop_token>
-#include <thread>
-
-#include "../board/Board.hpp"
 #include <vector>
-#include <utility>
+
+#include "board/Board.hpp"
 
 struct SearchResult {
     int score;
@@ -23,7 +20,6 @@ struct SearchResult {
     bool alphaFail;
     bool betaFail;
 };
-
 
 
 
@@ -42,6 +38,7 @@ struct NegamaxNode {
 struct AlphaBetaNode {
     Move bestMove;
     bool isRoot;
+    bool isReduced;
     std::vector<Move> possibleMoves;
     size_t moveIndex;
     uint8_t player;
@@ -53,8 +50,7 @@ struct AlphaBetaNode {
     int32_t betaOrig;
 };
 
-void orderMoves(const Board& board, std::vector<Move>& moves, uint8_t player);
-
+void orderMoves(const Board& board, std::vector<Move>& moves, uint8_t player, Move ttMove = Move{});
 
 SearchResult startNegamax(Board& board, uint8_t startPlayer, uint32_t maxDepth, const std::atomic<bool>& killSwitch );
 SearchResult startAlphaBeta(
@@ -63,6 +59,7 @@ SearchResult startAlphaBeta(
     const std::atomic<bool>& killSwitch,
     bool useMoveOrdering = true,
     bool useTranspositionTable = true,
+    bool useLateMoveReduction = true,
     int32_t alpha = INT32_MIN,
     int32_t beta = INT32_MAX
 );
@@ -78,6 +75,7 @@ SearchResult searchBestMove(
     bool useAspirationWindow = false,
     bool useMoveOrdering = false,
     bool useTranspositionTable = false,
+    bool useLateMoveReduction = false,
     uint32_t maxDepth = UINT32_MAX
 );
 

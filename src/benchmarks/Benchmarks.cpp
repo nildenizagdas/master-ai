@@ -47,9 +47,10 @@ std::vector<int> Benchmark::nodeCount(
     const bool aspirationWindow,
     const bool moveOrdering,
     const bool transpositionTable,
+    const bool useLateMoveReduction,
     const bool print
 ) {
-    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow, moveOrdering, transpositionTable);
+    SearchResult result = searchBestMove(board, startPlayer, timeLimitMs, function, aspirationWindow, moveOrdering, transpositionTable, useLateMoveReduction);
 
     if (print) {
         std::cout << "Score: " << result.score << std::endl;
@@ -72,17 +73,19 @@ std::chrono::milliseconds Benchmark::timePerDepth(
     const bool aspirationWindow,
     const bool moveOrdering,
     const bool transpositionTable,
+    const bool useLateMoveReduction,
     const bool print
 ) {
 
     const std::chrono::high_resolution_clock::time_point start = std::chrono::high_resolution_clock::now();
-    SearchResult result = searchBestMove(board, startPlayer, UINT32_MAX, function, aspirationWindow, moveOrdering, transpositionTable, depths);
+    SearchResult result = searchBestMove(board, startPlayer, UINT32_MAX, function, aspirationWindow, moveOrdering, transpositionTable, useLateMoveReduction, depths);
     const std::chrono::high_resolution_clock::time_point end = std::chrono::high_resolution_clock::now();
     const std::chrono::milliseconds duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     if (print) {
         std::cout << "Features: AW: " << std::boolalpha << aspirationWindow
                   << ", MO: " << moveOrdering
-                  << ", TT: " << transpositionTable << std::endl;
+                  << ", TT: " << transpositionTable
+                  << ", LMR: "<< useLateMoveReduction << std::endl;
         std::cout << "Score: " << result.score << std::endl;
         std::cout << "Nodes per depth:\n";
         for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {

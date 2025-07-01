@@ -12,6 +12,10 @@ constexpr int32_t p0Wins = -10000;
 constexpr int32_t p1Wins = 10000;
 
 
+// DONE
+//TODO : implement iterative deepening
+
+
 // DEADLINE: 21.05.25
 //TODO : implement alpha beta pruning Til
 //TODO : implement time management Til
@@ -26,13 +30,15 @@ constexpr int32_t p1Wins = 10000;
 //TODO : implement move ordering Ipek
 //TODO : Refactoring + Testcases Til
 
+// WIP
+//TODO : implement late move reduction
+//TODO : implement null move pruning
+
+
 
 // i.a. later
-//TODO : implement iterative deepening
 //TODO : implement quiescence search
 //TODO : implement killer move heuristic
-//TODO : implement null move pruning
-//TODO : implement late move reduction
 //TODO : implement principal variation search
 //TODO : implement Monte Carlo Tree Search
 //TODO : implement neural network evaluation
@@ -47,8 +53,12 @@ constexpr int32_t p1Wins = 10000;
 
 
 
-void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player) {
-    std::sort(moves.begin(), moves.end(), [&](const Move& a, const Move& b) {
+void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player, const Move ttMove) {
+    if (ttMove != Move{} && std::ranges::find(moves, ttMove) != moves.end()) {
+        const auto it = std::ranges::find(moves, ttMove);
+        std::iter_swap(moves.begin(), it);
+    }
+    std::sort(moves.begin() + (ttMove != Move{}), moves.end(), [&](const Move& a, const Move& b) {
         // priority: Capture > Stack > Rest
         const bool aCap = board.isCapture(a, player);
         const bool bCap = board.isCapture(b, player);
@@ -174,11 +184,12 @@ SearchResult startAlphaBeta(
     const std::atomic<bool>& killSwitch,
     const bool useMoveOrdering,
     const bool useTranspositionTable,
+    const bool useLateMoveReduction,
     const int32_t alpha,
     const int32_t beta
     )
 {
-    std::vector nodesPerDepth(maxDepth + 1, 0);
+    std::vector nodesPerDepth(maxDepth + 3, 0);
     std::stack<AlphaBetaNode> nodeStack;
     static size_t ttHits = 0;
     board.transpositionTable.clear(); // clear transposition table at the start of the search
@@ -188,6 +199,7 @@ SearchResult startAlphaBeta(
     nodeStack.push({
         {},
         true,
+        false,
         board.getPossibleMoves(startPlayer),
         0,
         startPlayer,
@@ -199,7 +211,7 @@ SearchResult startAlphaBeta(
         beta
     });
     if (useMoveOrdering) {
-        orderMoves(board, nodeStack.top().possibleMoves, startPlayer);
+        orderMoves(board, nodeStack.top().possibleMoves, startPlayer, nodeStack.top().bestMove);
     }
 
     nodesPerDepth[0] = 1;
@@ -221,7 +233,7 @@ SearchResult startAlphaBeta(
         auto completeChild = [&](const int32_t score) {
             if (!node.isRoot) {
 
-                if (node.bestMove != Move{} && score != p0Wins && score != p1Wins) {
+                if (useTranspositionTable && node.bestMove != Move{} && score != p0Wins && score != p1Wins) {
                     // create transposition table entry
                     TTEntry entry{};
                     entry.depth = node.depth;
@@ -237,7 +249,13 @@ SearchResult startAlphaBeta(
                         entry.flag = TTFlag::EXACT;
                     }
                     entry.score = score;
-                    board.transpositionTable[board.getHash(node.player)] = entry;
+
+                    // check if the new entry is better than the existing one
+                    const auto hash = board.getHash(node.player);
+                    const auto it = board.transpositionTable.find(hash);
+                    if (it == board.transpositionTable.end() || entry.depth >= it->second.depth) {
+                        board.transpositionTable[hash] = entry;
+                    }
                 }
 
                 board.undoBoardChange(node.boardChange);
@@ -349,30 +367,70 @@ SearchResult startAlphaBeta(
                 break;
             }
 
+            // Late Move Reduction: reduce search depth for late moves
+            const bool doReduce = !node.isReduced && node.moveIndex >= 4 && node.depth >= 3 && board.isQuiet(node.possibleMoves[node.moveIndex], node.player) ;
+            const int reduction = (node.moveIndex >= 10 && node.depth >= 5) ? 3 : 2;
+
+            // create a board change
             const BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
 
-            nodeStack.push({
-                {},
-                false,
-                board.getPossibleMoves(!node.player),
-                0,
-                !node.player,
-                node.depth + 1,
-                change,
-                node.alpha,
-                node.beta,
-                node.alpha,
-                node.beta
-            });
+
+            if (useLateMoveReduction && doReduce && !node.isRoot) {
+                nodeStack.push({
+                    {},
+                    false,
+                    true,
+                    board.getPossibleMoves(!node.player),
+                    0,
+                    !node.player,
+                    node.depth + reduction, // increase depth by 2 or 3 for reduced search
+                    change,
+                    -node.alpha -1, // null window
+                    -node.alpha,
+                    -node.alpha -1, // null window
+                    -node.alpha
+                });
+            } else {
+                nodeStack.push({
+                    {},
+                    false,
+                    false,
+                    board.getPossibleMoves(!node.player),
+                    0,
+                    !node.player,
+                    node.depth + 1,
+                    change,
+                    node.alpha,
+                    node.beta,
+                    node.alpha,
+                    node.beta
+                });
+            }
+
+
+
             if (useMoveOrdering) {
-                orderMoves(board, nodeStack.top().possibleMoves, !node.player);
+                orderMoves(board, nodeStack.top().possibleMoves, !node.player, node.bestMove);
             }
 
             node.moveIndex++;
-            result.nodesPerDepth[node.depth+1]++;
-        }
+
+            // correct counting for reduced nodes
+            result.nodesPerDepth[node.depth + (doReduce ? reduction : 1)]++;        }
+
+
         // all child nodes have been explored, check score, delete node, return to parent (decrease depth)
         else {
+
+            // Late Move Reduction re-search, if score not in AB-interval
+            int score = node.player ? node.alpha : node.beta;
+            if (node.isReduced && score > node.alphaOrig && score < node.beta) {
+                // Re-search at full depth
+                node.isReduced = false;
+                node.moveIndex--; // Reprocess same move
+                board.undoBoardChange(node.boardChange); // Undo last move
+                continue;
+            }
             completeChild(node.player ? node.alpha : node.beta);
         }
     }
@@ -393,9 +451,10 @@ SearchResult searchBestMove(
     const uint8_t currentPlayer,
     const uint32_t timeLimitMs,
     const uint8_t function,
-    bool useAspirationWindow,
-    bool useMoveOrdering,
-    bool useTranspositionTable,
+    const bool useAspirationWindow,
+    const bool useMoveOrdering,
+    const bool useTranspositionTable,
+    const bool useLateMoveReduction,
     const uint32_t maxDepth) {
 
     SearchResult result{};
@@ -403,24 +462,17 @@ SearchResult searchBestMove(
     std::atomic killSwitch(false);
     const std::stop_source stopWatch;
 
-
-    // run extra thread for time management2
-    // not multi threading in that sense
+    // run extra thread for time management -> not multi threading in that sense
     std::jthread clock_worker(killerClock, timeLimitMs, stopWatch.get_token(),  std::ref( killSwitch) );
 
-
     uint32_t depth = 1;
-
     SearchResult lastResult{};
     result.complete = false;
 
-
     // iterative depth-first-search (DFS)
     while(true) {
-
         // use alpha-beta
         if (function == 0) {
-
             if (useAspirationWindow && depth > 1) {
 
                 int32_t window = 30;
@@ -429,7 +481,7 @@ SearchResult searchBestMove(
                 int32_t beta  = expected + window;
 
                 while (true) {
-                    lastResult = startAlphaBeta(board, currentPlayer, depth, killSwitch, useMoveOrdering, useTranspositionTable, alpha, beta);
+                    lastResult = startAlphaBeta(board, currentPlayer, depth, killSwitch, useMoveOrdering, useTranspositionTable, useLateMoveReduction, alpha, beta);
 
                     if (!lastResult.complete) break;
 
@@ -450,7 +502,7 @@ SearchResult searchBestMove(
 
             } else {
                 // Standard alpha-beta search without aspiration window
-                lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch), useMoveOrdering, useTranspositionTable);
+                lastResult = startAlphaBeta(board, currentPlayer, depth, std::ref(killSwitch), useMoveOrdering, useTranspositionTable, useLateMoveReduction);
             }
 
         // use negamax

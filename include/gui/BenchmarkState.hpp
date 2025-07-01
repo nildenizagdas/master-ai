@@ -31,6 +31,7 @@ private:
     bool useAspirationWindow = false;
     bool useMoveOrdering = false;
     bool useTranspositionTable = false;
+    bool useLateMoveReduction = false;
     bool isSearchRunning = false;
     int time = 0;
     int maxDepth = 0;

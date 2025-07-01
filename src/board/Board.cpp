@@ -395,6 +395,10 @@ bool Board::isStack(const Move& move, const uint8_t player) const {
     return occupied && ownsTarget;
 }
 
+bool Board::isQuiet(const Move &move, const uint8_t player) const {
+    return !isCapture(move, player) && !isStack(move, player);
+}
+
 
 /* check if the game is over
  0 = player 0 wins
