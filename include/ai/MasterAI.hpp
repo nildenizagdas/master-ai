@@ -67,7 +67,9 @@ SearchResult startAlphaBeta(
 /// search for the best move for a player
 /// @param function 0 = alpha-beta, 1 = negamax
 /// @param maxDepth maximum depth (TEST ONLY)
+/// @param kill
 SearchResult searchBestMove(
+    const std::atomic<bool> &kill,
     Board& board,
     uint8_t currentPlayer,
     uint32_t timeLimitMs = 3000,
@@ -78,8 +80,23 @@ SearchResult searchBestMove(
     bool useLateMoveReduction = false,
     uint32_t maxDepth = UINT32_MAX
 );
+// Overload without kill parameter
+inline SearchResult searchBestMove(
+    Board& board,
+    const uint8_t currentPlayer,
+    const uint32_t timeLimitMs = 3000,
+    const uint8_t function = 0,
+    const bool useAspirationWindow = false,
+    const bool useMoveOrdering = false,
+    const bool useTranspositionTable = false,
+    const bool useLateMoveReduction = false,
+    const uint32_t maxDepth = UINT32_MAX)
+{
+    static thread_local std::atomic<bool> dummyKill{false};
+    return searchBestMove(dummyKill, board, currentPlayer, timeLimitMs, function, useAspirationWindow, useMoveOrdering, useTranspositionTable, useLateMoveReduction, maxDepth);
+}
 
-void killerClock(uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch);
+void killerClock(uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch, const std::atomic<bool> &kill);
 
 
 #endif //MASTERAI_HPP

@@ -33,6 +33,7 @@ private:
     bool useTranspositionTable = false;
     bool useLateMoveReduction = false;
     bool isSearchRunning = false;
+    std::atomic<bool> killSearch;
     int time = 0;
     int maxDepth = 0;
 };

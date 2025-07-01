@@ -5,6 +5,7 @@
 #ifndef BENCHMARKS_HPP
 #define BENCHMARKS_HPP
 #include <chrono>
+#include <atomic>
 
 #include "../board/Board.hpp"
 
@@ -29,6 +30,7 @@ namespace Benchmark {
 
     // Returns the time it takes to completely search to a certain depth with the given parameters
     std::chrono::milliseconds timePerDepth(
+        const std::atomic<bool> &kill,
         Board board,
         uint8_t startPlayer,
         int depths,

@@ -9,6 +9,9 @@
 #include "gui/Gui.hpp"
 
 
+
+
+
 void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
 {
     constexpr float bigFontFactor = 0.7f;
@@ -248,9 +251,11 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         ImGui::SetCursorPosX(ImGui::GetCursorPosX()+40.f);
         ImGui::SetWindowFontScale(smallFontFactor);
         if (ImGui::Button("Starte Suche") && !isSearchRunning) {
+            isSearchRunning = true;
+            killSearch = false; // reset the kill switch
+
             searchWorker = std::jthread([this] {
-                isSearchRunning = true;
-                const std::chrono::milliseconds timeMs = Benchmark::timePerDepth(board, 1, maxDepth, 0, useAspirationWindow, useMoveOrdering, useTranspositionTable, useLateMoveReduction);
+                const std::chrono::milliseconds timeMs = Benchmark::timePerDepth(std::ref(killSearch),board, 1, maxDepth, 0, useAspirationWindow, useMoveOrdering, useTranspositionTable, useLateMoveReduction, false);
                 time = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(timeMs).count());
                 isSearchRunning = false;
             });
@@ -260,8 +265,26 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
         ImGui::Text("Loading");
         ImGui::SameLine();
         ImGui::Text("%c", "|/-\\"[static_cast<int>(ImGui::GetTime() * 4) & 3]);
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX()+20.f);
+
+        ImGuiStyle& style = ImGui::GetStyle();
+        style.FramePadding = ImVec2(0, 0);
+
+        if (ImGui::Button("Stop Search")) {
+            killSearch = true;
+        }
+
+        style.FramePadding = ImVec2(8, 8);
+
+
     } else if (time > 0) {
-        ImGui::Text("Die Suche hat %d ms gedauert.", time);
+        if (killSearch) {
+            ImGui::Text("Die Suche wurde %d ms gestoppt.", time);
+
+        } else {
+            ImGui::Text("Die Suche hat %d ms gedauert.", time);
+        }
     } else {
         ImGui::Text("");
     }
@@ -271,6 +294,10 @@ void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
     ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
     if (ImGui::Button("Back to Main Menu")) {
+        if (isSearchRunning) {
+            // If the search is running, stop it
+            killSearch = true;
+        }
         // Pop the current state and return to the main menu
         gui.setState("MainMenuState", window);
     }

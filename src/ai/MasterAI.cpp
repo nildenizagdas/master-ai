@@ -447,6 +447,7 @@ SearchResult startAlphaBeta(
 
 
 SearchResult searchBestMove(
+    const std::atomic<bool> &kill,
     Board& board,
     const uint8_t currentPlayer,
     const uint32_t timeLimitMs,
@@ -455,15 +456,20 @@ SearchResult searchBestMove(
     const bool useMoveOrdering,
     const bool useTranspositionTable,
     const bool useLateMoveReduction,
-    const uint32_t maxDepth) {
+    const uint32_t maxDepth
+    ) {
 
     SearchResult result{};
     result.bestMove = board.getPossibleMoves(currentPlayer)[0]; // default move, will be overwritten by search
     std::atomic killSwitch(false);
     const std::stop_source stopWatch;
 
+
     // run extra thread for time management -> not multi threading in that sense
-    std::jthread clock_worker(killerClock, timeLimitMs, stopWatch.get_token(),  std::ref( killSwitch) );
+    auto clock_worker = std::jthread([timeLimitMs, stopWatch, &killSwitch, &kill] {
+        killerClock(timeLimitMs, stopWatch.get_token(), std::ref(killSwitch), kill);
+    });
+
 
     uint32_t depth = 1;
     SearchResult lastResult{};
@@ -541,11 +547,11 @@ SearchResult searchBestMove(
     return result;
 }
 
-void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch) {
+void killerClock(const uint32_t timeLimitMs, const std::stop_token& st, std::atomic<bool> &killSwitch, const std::atomic<bool> &kill) {
     const auto startTime = std::chrono::high_resolution_clock::now();
 
     // wait for stop request or time limit
-    while (!st.stop_requested() && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs) {
+    while (!st.stop_requested() && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime).count() <= timeLimitMs && !kill) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10)); // reduce CPU usage
     }
     // std::cout << "KillerClock: Time limit reached or stop request received, stopping search..." << std::endl;
