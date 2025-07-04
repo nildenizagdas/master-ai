@@ -55,10 +55,13 @@ struct AlphaBetaNode {
 // pops all nodes from the stack and undoes the board changes
 template<typename NodeType>
 void emptyNodeStack(std::stack<NodeType>& nodeStack, Board& board) {
-    while (!nodeStack.empty()) {
+    while (nodeStack.size() > 1) {
         board.undoBoardChange(nodeStack.top().boardChange);
         nodeStack.pop();
     }
+
+    // pop the root node
+    nodeStack.pop();
 }
 
 void createNegamaxChildNode(Board& board, std::stack<NegamaxNode>& nodeStack, NegamaxNode& parentNode);

@@ -9,7 +9,7 @@
 #include "gui/AIvAIState.hpp"
 
 
-AIvAIState::AIvAIState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window), totalTime(120000), moveDelay(2000)
+AIvAIState::AIvAIState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window), totalTime(120000), moveDelay(0)
 {
 }
 
@@ -49,9 +49,9 @@ void AIvAIState::handleGameStart()
                 {
                     std::chrono::milliseconds timeLeft = totalTime - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
                     if (currentPlayer == 0) {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 1, false, false, false, false).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 1, true, true, true, false).bestMove;
                     } else {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),1, false, false, false, false).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),1, true, true, true, true).bestMove;
                     }
 
                     changes.push(board.makeBoardChange(move, currentPlayer));
