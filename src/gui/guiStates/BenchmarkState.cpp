@@ -9,10 +9,11 @@
 #include "gui/Gui.hpp"
 
 
+BenchmarkState::BenchmarkState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window)
+{
+}
 
-
-
-void BenchmarkState::handleInput(Gui& gui, sf::RenderWindow& window)
+void BenchmarkState::handleInput()
 {
     constexpr float bigFontFactor = 0.7f;
     constexpr float normalFontFactor = 0.5f;

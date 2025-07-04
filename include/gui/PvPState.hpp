@@ -9,10 +9,14 @@
 
 class PvPState final : public GuiState {
 public:
-    PvPState() = default;
-    void handleInput(Gui& gui, sf::RenderWindow& window) override;
+    PvPState(Gui& gui, sf::RenderWindow& window)
+        : gui(gui), window(window) {};
+    void handleInput() override;
 
 private:
+    Gui& gui;
+    sf::RenderWindow& window;
+
     Board board;
     uint8_t currentPlayer = 0;
     std::stack<BoardChange> changes{};

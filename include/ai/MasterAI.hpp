@@ -7,6 +7,8 @@
 
 
 #include <atomic>
+#include <functional>
+#include <stack>
 #include <stop_token>
 #include <vector>
 
@@ -50,9 +52,28 @@ struct AlphaBetaNode {
     int32_t betaOrig;
 };
 
+// pops all nodes from the stack and undoes the board changes
+template<typename NodeType>
+void emptyNodeStack(std::stack<NodeType>& nodeStack, Board& board) {
+    while (!nodeStack.empty()) {
+        board.undoBoardChange(nodeStack.top().boardChange);
+        nodeStack.pop();
+    }
+}
+
+void createNegamaxChildNode(Board& board, std::stack<NegamaxNode>& nodeStack, NegamaxNode& parentNode);
+
+// creates a TT entry for the current node, if better than existing entry
+void createTTentry(Board& board, const AlphaBetaNode &node, int32_t score);
+
+// looks up a TT entry for the current board state. Returns true if there was an exact hit, else false
+bool TTlookup(Board& board, AlphaBetaNode& node, size_t& ttHits, const std::function<void(int32_t)>& completeChild);
+
+
 void orderMoves(const Board& board, std::vector<Move>& moves, uint8_t player, Move ttMove = Move{});
 
 SearchResult startNegamax(Board& board, uint8_t startPlayer, uint32_t maxDepth, const std::atomic<bool>& killSwitch );
+
 SearchResult startAlphaBeta(
     Board& board, uint8_t startPlayer,
     uint32_t maxDepth,
@@ -80,6 +101,7 @@ SearchResult searchBestMove(
     bool useLateMoveReduction = false,
     uint32_t maxDepth = UINT32_MAX
 );
+
 // Overload without kill parameter
 inline SearchResult searchBestMove(
     Board& board,
@@ -92,7 +114,7 @@ inline SearchResult searchBestMove(
     const bool useLateMoveReduction = false,
     const uint32_t maxDepth = UINT32_MAX)
 {
-    static thread_local std::atomic<bool> dummyKill{false};
+    thread_local std::atomic dummyKill{false};
     return searchBestMove(dummyKill, board, currentPlayer, timeLimitMs, function, useAspirationWindow, useMoveOrdering, useTranspositionTable, useLateMoveReduction, maxDepth);
 }
 

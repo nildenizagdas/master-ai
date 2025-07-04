@@ -12,8 +12,12 @@
 #include "gui/PvAIState.hpp"
 
 
+PvAIState::PvAIState(Gui& gui, sf::RenderWindow& window) : gui(gui), window(window)
+{
+}
 
-void PvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
+
+void PvAIState::handleInput() {
     float bigFontFactor = 0.7f;
     float normalFontFactor = 0.5f;
     float smallFontFactor = 0.3f;

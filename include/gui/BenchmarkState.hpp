@@ -4,15 +4,17 @@
 
 #ifndef BENCHMARKSTATE_HPP
 #define BENCHMARKSTATE_HPP
-
 #include "GuiState.hpp"
 
 class BenchmarkState final : public GuiState
 {
 public:
-    BenchmarkState() = default;
-    void handleInput(Gui& gui, sf::RenderWindow& window) override;
+    BenchmarkState(Gui& gui, sf::RenderWindow& window);
+    void handleInput() override;
 private:
+    Gui& gui;
+    sf::RenderWindow& window;
+
     Board board;
 
     // Board Benchmarks

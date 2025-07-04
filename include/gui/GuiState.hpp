@@ -13,7 +13,7 @@
 #include "board/Board.hpp"
 
 
-// Forward declaration to avoid circular dependency with Gui.hpp, GuiState.hpp and StateManager.hpp
+// Forward declaration to avoid circular dependency with Gui.hpp and GuiState.hpp
 class Gui;
 
 
@@ -21,7 +21,7 @@ class Gui;
 class GuiState {
 public:
     virtual ~GuiState() = default;
-    virtual void handleInput(Gui& gui, sf::RenderWindow& window) = 0;
+    virtual void handleInput() = 0;
 };
 
 

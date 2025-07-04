@@ -22,11 +22,11 @@ Gui::Gui()
         throw std::runtime_error("Failed to initialize ImGui-SFML");
     }
     ImPlot::CreateContext();
-    mainMenuState = std::make_unique<MainMenuState>(window);
-    pvpState = std::make_unique<PvPState>();
-    pvAIState = std::make_unique<PvAIState>();
-    aIvAIState = std::make_unique<AIvAIState>();
-    benchmarkState = std::make_unique<BenchmarkState>();
+    mainMenuState = std::make_unique<MainMenuState>(*this, window);
+    pvpState = std::make_unique<PvPState>(*this, window);
+    pvAIState = std::make_unique<PvAIState>(*this, window);
+    aIvAIState = std::make_unique<AIvAIState>(*this, window);
+    benchmarkState = std::make_unique<BenchmarkState>(*this, window);
 
     currentState = std::move(mainMenuState);
 
@@ -55,7 +55,7 @@ void Gui::run() {
             ImGui::SFML::ProcessEvent(window, *event);
         }
         ImGui::SFML::Update(window, dt);
-        currentState->handleInput(*this, window);
+        currentState->handleInput();
         window.clear();
         ImGui::SFML::Render(window);
         window.display();

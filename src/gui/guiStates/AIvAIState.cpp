@@ -9,8 +9,12 @@
 #include "gui/AIvAIState.hpp"
 
 
-void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
+AIvAIState::AIvAIState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window), totalTime(120000), moveDelay(2000)
+{
+}
 
+void AIvAIState::setupImGuiWindow() const
+{
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
@@ -19,37 +23,35 @@ void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
     ImGui::Begin("AI vs AI", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
 
+}
+
+void AIvAIState::drawAIvsAIBoard() {
     // player = 2 for a board that can not be changed via drag and drop
     uint8_t player = 2;
     Gui::drawBoard(board, true, changes, player,70.f);
-    ImGui::SetWindowFontScale(0.5);
-    const float curserPosX = ImGui::GetCursorPosX();
-    ImGui::SetCursorPosX(curserPosX + 500.f);
-    std::chrono::milliseconds time(120000); // 2 minutes
-    std::chrono::milliseconds moveDelay(0); // delay between moves for better visualization
+}
 
-    if (!isRunning && !isGameOver) { // game did not start yet
-        if (ImGui::Button("Spiel starten")) {
+void AIvAIState::handleGameStart()
+{
+     if (ImGui::Button("Spiel starten")) {
             isRunning = true;
 
-
-
-            worker = std::jthread([this, time, moveDelay] {
+            worker = std::jthread([this] {
 
                 Move move{};
                 int i = 0;
-                const std::chrono::milliseconds timePerMove = time / 50; // about 50 moves per game, so divide time by 50 to get time per move
+                const std::chrono::milliseconds timePerMove = totalTime / 50; // about 50 moves per game, so divide totalTime by 50 to get time per move
                 Board boardCopy = board; // copy the board to avoid changing the original board
                 startTime = std::chrono::high_resolution_clock::now();
                 const std::stop_token& st = stopWatch.get_token();
 
-                while (board.isGameOver() == 2 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime) < time)
+                while (board.isGameOver() == 2 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime) < totalTime)
                 {
-                    std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+                    std::chrono::milliseconds timeLeft = totalTime - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
                     if (currentPlayer == 0) {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 0, true, true, true, false).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()), 1, false, false, false, false).bestMove;
                     } else {
-                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),0, true, true, true, true).bestMove;
+                        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),1, false, false, false, false).bestMove;
                     }
 
                     changes.push(board.makeBoardChange(move, currentPlayer));
@@ -72,48 +74,75 @@ void AIvAIState::handleInput(Gui &gui, sf::RenderWindow &window) {
                 isGameOver = true;
             });
         }
-    } else if (isRunning) { // game is running
-        ImGui::Text("Spiel läuft...");
-        ImGui::SetWindowFontScale(0.65);
-        ImGui::SetCursorPosX(curserPosX + 508.f);
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
-        ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
-        isGameOver = board.isGameOver();
-        elapsedTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+}
 
-    } else if (!isRunning && isGameOver) { // one player lost
+void AIvAIState::handleGameRunning() {
+    ImGui::Text("Spiel läuft...");
+    ImGui::SetWindowFontScale(0.65);
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 508.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+    ImGui::Text("Spieler %s ist am Zug", currentPlayer == 0 ? "Blau" : "Rot");
+    isGameOver = board.isGameOver();
+    elapsedTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+}
 
-        ImGui::SetWindowFontScale(0.65);
-        ImGui::SetCursorPosX(curserPosX + 508.f);
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+void AIvAIState::handleGameOver(){
+    ImGui::SetWindowFontScale(0.65);
+    ImGui::SetCursorPosX(50 + 508.f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
 
-        currentPlayer = 2;
-        isRunning = false;
-        if (board.isGameOver() == 2) {
-            ImGui::Text("Zeit ist abgelaufen.");
-        } else {
-            ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
-        }
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
-        ImGui::SetCursorPosX(curserPosX + 500.f);
-        if (ImGui::Button("Neues Spiel")) {
-            board.startgame();
-            currentPlayer = 0;
-            while (!changes.empty()) {
-                changes.pop();
-            }
-            isGameOver = false;
-        }
+    currentPlayer = 2;
+    isRunning = false;
+    if (board.isGameOver() == 2) {
+        ImGui::Text("Zeit ist abgelaufen.");
+    } else {
+        ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
     }
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
+    ImGui::SetCursorPosX(50 + 500.f);
+    if (ImGui::Button("Neues Spiel")) {
+        board.startgame();
+        currentPlayer = 0;
+        while (!changes.empty()) {
+            changes.pop();
+        }
+        isGameOver = false;
+    }
+}
 
-
-    ImGui::SetCursorPosX(curserPosX);
+void AIvAIState::drawBackToMainMenuButton() const
+{
+    ImGui::SetCursorPosX(50);
     ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
     if (ImGui::Button("Back to Main Menu")) {
         stopWatch.request_stop(); // request stop for the worker thread
-        // Pop the current state and return to the main menu
         gui.setState("MainMenuState", window);
     }
+}
+
+void AIvAIState::handleInput() {
+
+    setupImGuiWindow();
+    drawAIvsAIBoard();
+
+    ImGui::SetWindowFontScale(0.5);
+    const float curserPosX = ImGui::GetCursorPosX();
+    ImGui::SetCursorPosX(curserPosX + 500.f);
+
+
+    if (!isRunning && !isGameOver) { // game did not start yet
+        handleGameStart();
+
+    } else if (isRunning) { // game is running
+        handleGameRunning();
+
+    } else if (!isRunning && isGameOver)
+    {
+        // one player lost
+        handleGameOver();
+    }
+
+    drawBackToMainMenuButton();
     ImGui::End();
 
 }

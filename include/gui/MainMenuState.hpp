@@ -9,8 +9,12 @@
 
 class MainMenuState final : public GuiState {
 public:
-    explicit MainMenuState(sf::RenderWindow& window);
-    void handleInput(Gui& gui, sf::RenderWindow& window) override;
+    explicit MainMenuState(Gui& gui, sf::RenderWindow& window);
+    void handleInput() override;
+
+private:
+    Gui& gui;
+    sf::RenderWindow& window;
 };
 
 

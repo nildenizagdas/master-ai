@@ -25,15 +25,15 @@ public:
     // this could be changed later so save and reuse states instead of creating new ones
     void setState(const std::string& stateName, sf::RenderWindow& window) {
         if (stateName == "MainMenuState") {
-            currentState = std::make_unique<MainMenuState>(window);
+            currentState = std::make_unique<MainMenuState>(*this,window);
         } else if (stateName == "PvPState") {
-            currentState = std::make_unique<PvPState>();
+            currentState = std::make_unique<PvPState>(*this, window);
         } else if (stateName == "PvAIState") {
-            currentState = std::make_unique<PvAIState>();
+            currentState = std::make_unique<PvAIState>(*this, window);
         } else if (stateName == "AIvAIState") {
-            currentState = std::make_unique<AIvAIState>();
+            currentState = std::make_unique<AIvAIState>(*this, window);
         } else if (stateName == "BenchmarkState") {
-            currentState = std::make_unique<BenchmarkState>();
+            currentState = std::make_unique<BenchmarkState>(*this, window);
         }
     }
 

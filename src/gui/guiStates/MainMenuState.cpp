@@ -7,7 +7,7 @@
 #include "gui/Gui.hpp"
 
 
-MainMenuState::MainMenuState(sf::RenderWindow& window) {
+MainMenuState::MainMenuState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window) {
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
@@ -31,7 +31,7 @@ MainMenuState::MainMenuState(sf::RenderWindow& window) {
 
 }
 
-void MainMenuState::handleInput(Gui& gui, sf::RenderWindow& window) {
+void MainMenuState::handleInput() {
 
     ImGui::Begin("Main Menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
 

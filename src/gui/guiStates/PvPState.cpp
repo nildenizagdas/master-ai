@@ -8,7 +8,7 @@
 #include "gui/Gui.hpp"
 
 
-void PvPState::handleInput(Gui &gui, sf::RenderWindow &window) {
+void PvPState::handleInput() {
 
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();

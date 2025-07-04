@@ -10,10 +10,13 @@
 
 class PvAIState final : public GuiState {
 public:
-    PvAIState() = default;
-    void handleInput(Gui& gui, sf::RenderWindow& window) override;
+    PvAIState(Gui& gui, sf::RenderWindow& window);
+    void handleInput() override;
 
 private:
+    Gui& gui;
+    sf::RenderWindow& window;
+
     Board board;
     uint8_t currentPlayer = 2;
     uint8_t chosenPlayer = 2;
