@@ -9,16 +9,18 @@
 #include "gui/Gui.hpp"
 
 
+constexpr float bigFontFactor = 0.7f;
+constexpr float normalFontFactor = 0.5f;
+constexpr float smallFontFactor = 0.3f;
+float curserY;
+float curserX;
+
 BenchmarkState::BenchmarkState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window)
 {
 }
 
-void BenchmarkState::handleInput()
+void BenchmarkState::setupImGuiWindow() const
 {
-    constexpr float bigFontFactor = 0.7f;
-    constexpr float normalFontFactor = 0.5f;
-    constexpr float smallFontFactor = 0.3f;
-
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
@@ -26,13 +28,16 @@ void BenchmarkState::handleInput()
 
 
     ImGui::Begin("Benchmarks", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
-    ImGui::SetWindowFontScale(normalFontFactor);
+    ImGui::SetWindowFontScale(0.5f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
 
+}
+
+void BenchmarkState::drawBoardControls() {
     /////////////////////////////////////
     // Draw changeable board with buttons
     float curserX = ImGui::GetCursorPosX();
-    const float curserY = ImGui::GetCursorPosY();
+
 
 
     ImGui::SetWindowFontScale(0.3);
@@ -57,8 +62,10 @@ void BenchmarkState::handleInput()
     Gui::drawBoard(board, false, change, currentPlayer, 50.f);
     // board end
     /////////////////////////////////////
+}
 
-
+void BenchmarkState::drawBoardBenchmarks()
+{
     /////////////////////////////////////
     // draw parallel to board
     ImGui::SetCursorPosY(curserY);
@@ -103,7 +110,10 @@ void BenchmarkState::handleInput()
     }
     // end draw parallel to board
     /////////////////////////////////////
+}
 
+void BenchmarkState::drawNodeCountBenchmark()
+{
     ImGui::SetCursorPosX(curserX);
     ImGui::SetCursorPosY(500);
     ImGui::Text("Vergrößerung der Suchtiefe durch Optimierungen:");
@@ -223,7 +233,10 @@ void BenchmarkState::handleInput()
         }
     }
 
+}
 
+void BenchmarkState::drawTimePerDepthBenchmark()
+{
     ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::Text("Zeit für Suchtiefe:");
     ImGui::SetWindowFontScale(smallFontFactor);
@@ -289,9 +302,9 @@ void BenchmarkState::handleInput()
     } else {
         ImGui::Text("");
     }
+}
 
-
-
+void BenchmarkState::drawBackToMainMenuButton() {
     ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
     if (ImGui::Button("Back to Main Menu")) {
@@ -304,6 +317,18 @@ void BenchmarkState::handleInput()
     }
 
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+}
+
+void BenchmarkState::handleInput()
+{
+    setupImGuiWindow();
+    curserY = ImGui::GetCursorPosY();
+    drawBoardControls();
+    drawBoardBenchmarks();
+    drawNodeCountBenchmark();
+    drawTimePerDepthBenchmark();
+    drawBackToMainMenuButton();
 
     ImGui::End();
 }

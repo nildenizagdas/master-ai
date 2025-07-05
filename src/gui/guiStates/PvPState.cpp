@@ -7,8 +7,7 @@
 #include "gui/PvPState.hpp"
 #include "gui/Gui.hpp"
 
-
-void PvPState::handleInput() {
+void PvPState::setupImGuiWindow() const {
 
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
@@ -17,6 +16,12 @@ void PvPState::handleInput() {
 
     ImGui::Begin("PvP", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+
+}
+
+void PvPState::handleInput() {
+
+    setupImGuiWindow();
 
     Gui::drawBoard(board, true, changes, currentPlayer,70.f);
     ImGui::SetWindowFontScale(0.5);
