@@ -119,7 +119,7 @@ public:
 
    [[nodiscard]] BoardChange doBoardChange(const Move& move, uint8_t player);
    void undoBoardChange(BoardChange& change);
-   [[nodiscard]] int32_t evaluate(uint8_t player) const;
+   [[nodiscard]] int32_t evaluate(uint8_t player, const std::vector<Move> &playerMoves) const;
 
    bool operator==(const Board& other) const;
    bool operator!=(const Board& other) const { return !(*this == other); }

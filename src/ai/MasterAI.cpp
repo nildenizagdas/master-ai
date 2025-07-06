@@ -190,7 +190,7 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
 
         // check for max depth
         if (node.depth >= maxDepth) {
-            completeChild(-board.evaluate(node.player));
+            completeChild(-board.evaluate(node.player, node.possibleMoves));
             continue;
         }
 
@@ -335,7 +335,7 @@ SearchResult startAlphaBeta(
 
         // check for max depth
         if (node.depth >= maxDepth) {
-            completeChild(board.evaluate(node.player));
+            completeChild(board.evaluate(node.player, node.possibleMoves));
             continue;
         }
 

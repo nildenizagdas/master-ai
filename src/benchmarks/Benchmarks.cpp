@@ -26,11 +26,11 @@ int Benchmark::randomMoveGeneration(const Board& board, const int iterations) {
 }
 
 int Benchmark::evaluateBoard(const Board& board, const int iterations) {
-
+    const std::vector<Move> moves = board.getPossibleMoves(0); // warm up the possible moves cache
     const auto start = std::chrono::high_resolution_clock::now();
 
     for (int i = 0; i < iterations*10; i++) {
-        int score = board.evaluate(0);
+        int score = board.evaluate(0, moves);
     }
 
     const auto end = std::chrono::high_resolution_clock::now();

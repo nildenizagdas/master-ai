@@ -120,7 +120,7 @@ void benchmarkEvaluate()
     auto start = std::chrono::high_resolution_clock::now();
 
     for(int i = 0; i < 10000; i++) {
-        score = board.evaluate(1);
+        score = board.evaluate(1, board.getPossibleMoves(1));
     }
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
@@ -129,7 +129,7 @@ void benchmarkEvaluate()
     board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
     start = std::chrono::high_resolution_clock::now();
     for(int i = 0; i < 10000; i++) {
-        score = board.evaluate(1);
+        score = board.evaluate(1, board.getPossibleMoves(1));
     }
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);

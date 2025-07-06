@@ -799,32 +799,59 @@ void Board::undoBoardChange(BoardChange& change) {
 }
 
 
-int32_t Board::evaluate(uint8_t player) const
+int32_t Board::evaluate(const uint8_t player, const std::vector<Move> &playerMoves) const
 {
     int32_t score = 0;
     Bitboard player1Towers = towers & owner;
     Bitboard player0Towers = towers & ~owner;
+    Bitboard player1Guard = guards & owner;
+    Bitboard player0Guard = guards & ~owner;
 
+    const int guard0Index = __builtin_ctzll(player0Guard);
+    const int guard1Index = __builtin_ctzll(player1Guard);
+
+    // height units advantage
     // maximizing
     while (player1Towers)
     {
         const int index = __builtin_ctzll(player1Towers);
         player1Towers &= player1Towers - 1;
-        score += towerHeights[index] * 100; // 100 points per height
-    }
+        int height = towerHeights[index];
+        // +100 points per own height
+        // +20 points per height above 1 (to encourage stacking)
+        score += height * 100 + 20 * (height - 1);
 
+        // distance to guard
+        const int towerRow = index / 7, towerCol = index % 7;
+        const int guardRow = guard0Index / 7, guardCol = guard0Index % 7;
+        const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
+        score += (10 - dist) * 10; // +10 per unit closer to guard, max +100
+    }
     // minimizing
     while (player0Towers)
     {
         const int index = __builtin_ctzll(player0Towers);
         player0Towers &= player0Towers - 1;
-        score -= towerHeights[index] * 100; // -100 points per enemy height
+        const int height = towerHeights[index];
+        score -= height * 100 + 20 * (height - 1)  ; // -100 points per enemy height
+
+        // distance to guard
+        const int towerRow = index / 7, towerCol = index % 7;
+        const int guardRow = guard1Index / 7, guardCol = guard1Index % 7;
+        const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
+        score -= (10 - dist) * 10; // -10 per unit closer to guard, max -100
     }
 
     // bonus if player has more possible moves than enemy (mobility and center control)
-    const int player1MoveCount = getPossibleMoves(1).size()*10;
-    const int player0MoveCount = getPossibleMoves(0).size()*10;
+    const int player1MoveCount = (player ? playerMoves.size() : getPossibleMoves(1).size()) *10;
+    const int player0MoveCount = (!player ? playerMoves.size() : getPossibleMoves(0).size()) *10;
     score += player1MoveCount - player0MoveCount;
+
+    // Center Control (optimized with mask)
+    constexpr Bitboard centerMask = 0x00000001C38E0000ULL; // Rows 2–4, cols 2–4
+    score += __builtin_popcountll((player1Towers | player1Guard) & centerMask) * 20;
+    score -= __builtin_popcountll((player0Towers | player0Guard) & centerMask) * 20;
+
 
     return player ? score : -score; // return score for player 1, negative for player 0
 }
