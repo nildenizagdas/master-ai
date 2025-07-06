@@ -10,7 +10,14 @@ class BenchmarkState final : public GuiState
 {
 public:
     BenchmarkState(Gui& gui, sf::RenderWindow& window);
+    void setupImGuiWindow() const;
+    void drawBoardControls();
+    void drawBoardBenchmarks();
+    void drawNodeCountBenchmark();
+    void drawTimePerDepthBenchmark();
+    void drawBackToMainMenuButton();
     void handleInput() override;
+
 private:
     Gui& gui;
     sf::RenderWindow& window;

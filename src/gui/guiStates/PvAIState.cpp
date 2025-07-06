@@ -11,17 +11,16 @@
 #include "gui/Gui.hpp"
 #include "gui/PvAIState.hpp"
 
+float bigFontFactor = 0.7f;
+float normalFontFactor = 0.5f;
+float smallFontFactor = 0.3f;
 
 PvAIState::PvAIState(Gui& gui, sf::RenderWindow& window) : gui(gui), window(window)
 {
 }
 
-
-void PvAIState::handleInput() {
-    float bigFontFactor = 0.7f;
-    float normalFontFactor = 0.5f;
-    float smallFontFactor = 0.3f;
-
+void PvAIState::setupImGuiWindow() const
+{
     // set ImGui window size to match the SFML window size
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
@@ -30,6 +29,12 @@ void PvAIState::handleInput() {
     ImGui::Begin("Player vs AI", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
     ImGui::SetWindowFontScale(normalFontFactor);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50);
+}
+
+void PvAIState::handleInput() {
+
+    setupImGuiWindow();
+
 
     // choose player (color)
     if (chosenPlayer == 2) {

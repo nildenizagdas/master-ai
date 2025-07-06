@@ -11,6 +11,7 @@
 class PvAIState final : public GuiState {
 public:
     PvAIState(Gui& gui, sf::RenderWindow& window);
+    void setupImGuiWindow() const;
     void handleInput() override;
 
 private:

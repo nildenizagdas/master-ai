@@ -11,6 +11,7 @@ class PvPState final : public GuiState {
 public:
     PvPState(Gui& gui, sf::RenderWindow& window)
         : gui(gui), window(window) {};
+    void setupImGuiWindow() const;
     void handleInput() override;
 
 private:

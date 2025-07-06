@@ -427,7 +427,6 @@ SearchResult startAlphaBeta(
     return result;
 }
 
-
 SearchResult searchBestMove(
     const std::atomic<bool> &kill,
     Board& board,

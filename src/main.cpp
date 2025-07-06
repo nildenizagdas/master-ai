@@ -22,46 +22,6 @@ int main()
     Gui gui;
     gui.run();
 
-    // Board board;
-    // board.midgame();
-    // board.print();
-    // int depth = 10;
-    // uint8_t player = 0;
-    // std::jthread searchWorker1pro([&]() {
-    //     std::chrono::milliseconds time = Benchmark::timePerDepth(board, player, depth, 0, false, false, true, true);
-    // });
-    // std::jthread searchWorker2([&]() {
-    //     std::chrono::milliseconds time = Benchmark::timePerDepth(board, player, depth, 0, true, false, true, true);
-    // });
-    //
-    // std::jthread searchWorker3([&]() {
-    //     std::chrono::milliseconds time = Benchmark::timePerDepth(board, player, depth, 0, true, true, true, true);
-    // });
-
-    // Board board;
-    // board.print();
-    // std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
-    // std::cout << std::endl;
-    //
-    // std::cout << "Negamax:" << std::endl;
-    // auto start = std::chrono::high_resolution_clock::now();
-    // const SearchResult result = searchBestMove(board, 1, 3000, 0, false, false, false);
-    // auto end = std::chrono::high_resolution_clock::now();
-    // auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    // std::cout << "Score: " << result.score << std::endl;
-    // std::cout << "Dauer: " << duration << std::endl;
-    // std::cout << "Nodes per depth:\n";
-    // int sum = 0;
-    // for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
-    //     std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
-    //     sum += result.nodesPerDepth[d];
-    // }
-    // std::cout << "Summe: " << sum << " nodes\n";
-    // std::cout << "Bester Zug: ";
-    // result.bestMove.print();
-    // std::cout << std::endl;
-
-
     // client();
 
     // Board board;
