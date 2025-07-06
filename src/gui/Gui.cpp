@@ -168,7 +168,7 @@ void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>
                     // guard moves
                     if(move.height == 0) {
                         if (std::ranges::find(possibleMoves, move) != possibleMoves.end()) {
-                            BoardChange change = board.makeBoardChange(move, player);
+                            BoardChange change = board.doBoardChange(move, player);
                             changes.push(change);
                             currentPlayer = !currentPlayer; // switch player
                         }
@@ -176,7 +176,7 @@ void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>
                     // tower moves
                     while (move.height > 0) {
                         if (std::ranges::find(possibleMoves, move) != possibleMoves.end()) {
-                            BoardChange change = board.makeBoardChange(move, player);
+                            BoardChange change = board.doBoardChange(move, player);
                             changes.push(change);
                             currentPlayer = !currentPlayer; // switch player
                             break;
@@ -186,7 +186,7 @@ void Gui::drawBoard(Board &board, const bool checkRules, std::stack<BoardChange>
                 } else {
                     Move move = {static_cast<uint8_t>(dragRow), static_cast<uint8_t>(dragCol),
                                       static_cast<uint8_t>(newRow), static_cast<uint8_t>(newCol), height};
-                    BoardChange change = board.makeBoardChange(move, player);
+                    BoardChange change = board.doBoardChange(move, player);
                     changes.push(change);
                     currentPlayer = !currentPlayer; // switch player
 

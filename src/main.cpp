@@ -285,7 +285,7 @@ void AIvsAI(Board& board, uint8_t& currentPlayer, std::stack<BoardChange>& chang
         std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
         move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count())).bestMove;
 
-        changes.push(board.makeBoardChange(move, currentPlayer));
+        changes.push(board.doBoardChange(move, currentPlayer));
         currentPlayer = !currentPlayer;
         i++;
 

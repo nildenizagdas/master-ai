@@ -54,7 +54,7 @@ void AIvAIState::handleGameStart()
                         move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count()),1, false, false, false, false).bestMove;
                     }
 
-                    changes.push(board.makeBoardChange(move, currentPlayer));
+                    changes.push(board.doBoardChange(move, currentPlayer));
 
                     currentPlayer = !currentPlayer;
                     i++;

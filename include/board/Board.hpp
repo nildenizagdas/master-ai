@@ -77,7 +77,11 @@ class Board
 public:
 
    Board();
-   uint64_t getHash(uint8_t player) const;
+   void initializeHash(uint8_t player);
+   void incrementHash(const Move& move, uint8_t player, bool capturedGuard, bool capturedTower, uint8_t capturedHeight);
+   void decrementHash(const Move& move, uint8_t player, bool capturedGuard, bool capturedTower, uint8_t capturedHeight);
+
+   uint64_t getHash() const;
    void print() const;
 
    void startgame();
@@ -113,7 +117,7 @@ public:
    void parseFEN(const std::string& fen);
    [[nodiscard]] static std::vector<Move> parseMoves(const std::string& moves) ;
 
-   [[nodiscard]] BoardChange makeBoardChange(const Move& move, uint8_t player);
+   [[nodiscard]] BoardChange doBoardChange(const Move& move, uint8_t player);
    void undoBoardChange(BoardChange& change);
    [[nodiscard]] int32_t evaluate(uint8_t player) const;
 
@@ -130,6 +134,12 @@ private:
 
    // index = row * 7 + column
    std::array<uint8_t, 49> towerHeights{};
+
+   // zobrist hashing
+   uint64_t hash= 0;
+   uint64_t zobrist[4][7][7][10] = {};
+   uint64_t zobristPlayer[2] = {};
+   bool initialized = false;
 
    static void setBit(Bitboard& board, uint8_t row, uint8_t col);
    static void clearBit(Bitboard& board, uint8_t row, uint8_t col);

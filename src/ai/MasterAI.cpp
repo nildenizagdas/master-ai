@@ -50,7 +50,7 @@ constexpr int32_t p1Wins = 10000;
 //TODO : improve possibleMoves() usage e.g. via caching
 
 void createNegamaxChildNode(Board& board, std::stack<NegamaxNode>& nodeStack, NegamaxNode& parentNode) {
-    const BoardChange change = board.makeBoardChange(parentNode.possibleMoves[parentNode.moveIndex], parentNode.player);
+    const BoardChange change = board.doBoardChange(parentNode.possibleMoves[parentNode.moveIndex], parentNode.player);
     nodeStack.push({
         INT32_MIN,
         {},
@@ -81,7 +81,8 @@ void createTTentry(Board& board, const AlphaBetaNode &node, const int32_t score)
     entry.score = score;
 
     // check if the new entry is better than the existing one
-    const auto hash = board.getHash(node.player);
+    // board.initializeHash(node.player);
+    const auto hash = board.getHash();
     const auto it = board.transpositionTable.find(hash);
     if (it == board.transpositionTable.end() || entry.depth >= it->second.depth) {
         board.transpositionTable[hash] = entry;
@@ -90,7 +91,8 @@ void createTTentry(Board& board, const AlphaBetaNode &node, const int32_t score)
 
 bool TTlookup(Board& board, AlphaBetaNode& node, size_t& ttHits, const std::function<void(int32_t)>& completeChild)
 {
-    const uint64_t hash = board.getHash(node.player);
+    // board.initializeHash(node.player);
+    const uint64_t hash = board.getHash();
     auto it = board.transpositionTable.find(hash);
     if (it != board.transpositionTable.end()) {
         ++ttHits;
@@ -361,7 +363,7 @@ SearchResult startAlphaBeta(
             const int reduction = (node.moveIndex >= 10 && node.depth >= 5) ? 3 : 2;
 
             // create a board change
-            const BoardChange change = board.makeBoardChange(node.possibleMoves[node.moveIndex], node.player);
+            const BoardChange change = board.doBoardChange(node.possibleMoves[node.moveIndex], node.player);
 
 
             if (useLateMoveReduction && doReduce && !node.isRoot) {

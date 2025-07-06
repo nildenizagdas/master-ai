@@ -16,44 +16,148 @@ Board::Board()
     startgame();
 }
 
-uint64_t Board::getHash(const uint8_t player) const {
+void Board::initializeHash(const uint8_t player) {
     // Zobrist-tables: [pieceType][row][col][height]
     // pieceType: 0=tower0, 1=tower1, 2=guard0, 3=guard1
     // height: 0-9 (max 9 for tower)
-    static bool initialized = false;
-    static uint64_t zobrist[4][7][7][10] = {};
-    static uint64_t zobristPlayer[2] = {}; // extra random values for player 0 and 1
+
+    uint64_t newHash = 0;
     if (!initialized) {
         std::mt19937_64 rng(0xBEEF1234);
-        for (int p = 0; p < 4; ++p)
-            for (int r = 0; r < 7; ++r)
-                for (int c = 0; c < 7; ++c)
-                    for (int h = 0; h < 10; ++h)
-                        zobrist[p][r][c][h] = rng();
+        for (auto & p : zobrist)
+            for (auto & r : p)
+                for (auto & c : r)
+                    for (size_t & h : c)
+                        h = rng();
         zobristPlayer[0] = rng();
         zobristPlayer[1] = rng();
         initialized = true;
     }
-    uint64_t hash = 0;
     for (int row = 0; row < 7; ++row) {
         for (int col = 0; col < 7; ++col) {
             if (isBitSet(towers, row, col)) {
-                int h = towerHeights[row * 7 + col];
+                const int h = towerHeights[row * 7 + col];
                 if (isBitSet(owner, row, col)) {
-                    hash ^= zobrist[1][row][col][h]; // tower1
+                    newHash ^= zobrist[1][row][col][h]; // tower1
                 } else {
-                    hash ^= zobrist[0][row][col][h]; // tower0
+                    newHash ^= zobrist[0][row][col][h]; // tower0
                 }
             } else if (isBitSet(guards, row, col)) {
                 if (isBitSet(owner, row, col)) {
-                    hash ^= zobrist[3][row][col][0]; // guard1
+                    newHash ^= zobrist[3][row][col][0]; // guard1
                 } else {
-                    hash ^= zobrist[2][row][col][0]; // guard0
+                    newHash ^= zobrist[2][row][col][0]; // guard0
                 }
             }
         }
     }
-    hash ^= zobristPlayer[player]; // include player to move
+    newHash ^= zobristPlayer[player]; // include player to move
+    hash = newHash;
+}
+
+void Board::incrementHash(const Move& move, const uint8_t player, const bool capturedGuard, const bool capturedTower, const uint8_t capturedHeight) {
+
+    if(!initialized) {
+        initializeHash(player);
+    }
+
+    // Switch player: XOR out old player, XOR in new player
+    hash ^= zobristPlayer[player];
+    hash ^= zobristPlayer[1 - player];
+
+    // Remove piece from source square
+    if (move.height > 0) {
+        // Tower moved
+        const uint8_t fromHeight = towerHeights[move.from_row * 7 + move.from_col] + move.height; // vorherige Höhe
+        hash ^= zobrist[player][move.from_row][move.from_col][fromHeight];
+        if(fromHeight > move.height) {
+            // remaining piece
+            hash ^= zobrist[player][move.from_row][move.from_col][fromHeight - move.height];
+        }
+    } else {
+        // Guard moved
+        hash ^= zobrist[2 + player][move.from_row][move.from_col][0];
+    }
+
+    // Remove captured piece from target square if necessary
+    if (capturedGuard) {
+        hash ^= zobrist[2 + (1 - player)][move.to_row][move.to_col][0];
+    }
+    if (capturedTower) {
+        hash ^= zobrist[1 - player][move.to_row][move.to_col][capturedHeight];
+    }
+
+    // Add new piece to target square
+    if (move.height > 0) {
+        const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col];
+        if (newHeight > move.height) {
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
+        } else {
+            hash ^= zobrist[player][move.to_row][move.to_col][move.height];
+        }
+    } else {
+        hash ^= zobrist[2 + player][move.to_row][move.to_col][0];
+    }
+
+
+}
+
+
+void Board::decrementHash(const Move& move, const uint8_t player, const bool capturedGuard, const bool capturedTower, const uint8_t capturedHeight) {
+
+    if(!initialized) {
+        initializeHash(!player);
+    }
+
+    // Undo player switch (same as in incrementHash, but inverted)
+    hash ^= zobristPlayer[1 - player];
+    hash ^= zobristPlayer[player];
+
+    // Remove piece from target square (the one that was added in the forward move)
+   if (move.height > 0) {
+       if(!capturedGuard && !capturedTower)
+       {
+           const uint8_t fromIndex = move.from_row * 7 + move.from_col;
+           const uint8_t fromHeight = towerHeights[fromIndex] + move.height; // previous height before move
+           hash ^= zobrist[player][move.from_row][move.from_col][fromHeight];
+           if (fromHeight > move.height) {
+               // Add the reduced tower again if something remains
+               hash ^= zobrist[player][move.from_row][move.from_col][towerHeights[fromIndex]];
+           }
+       } else
+       {
+           hash ^= zobrist[player][move.from_row][move.from_col][move.height];
+       }
+
+    } else {
+        hash ^= zobrist[2 + player][move.from_row][move.from_col][0];
+    }
+
+    // Restore captured piece on target square if necessary
+    if (capturedGuard) {
+        hash ^= zobrist[2 + (1 - player)][move.from_row][move.from_col][0];
+    }
+    if (capturedTower) {
+        hash ^= zobrist[1 - player][move.from_row][move.from_col][capturedHeight];
+    }
+
+    // Restore piece on source square (the one that was removed in the forward move)
+    if (move.height > 0) {
+        const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col];
+        if (newHeight > move.height) {
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
+        } else {
+            hash ^= zobrist[player][move.to_row][move.to_col][move.height];
+        }
+    } else {
+        hash ^= zobrist[2 + player][move.to_row][move.to_col][0];
+    }
+}
+
+uint64_t Board::getHash() const
+{
     return hash;
 }
 
@@ -649,7 +753,7 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
     return result;
 }
 
-BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
+BoardChange Board::doBoardChange(const Move& move, const uint8_t player)
 {
     BoardChange change{};
     change.move = move;
@@ -668,6 +772,7 @@ BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
         }
     }
     doMove(move, player);
+    incrementHash(move, player, change.capturedGuard, change.capturedTower, change.captured_height);
     return change;
 }
 
@@ -687,9 +792,12 @@ void Board::undoBoardChange(BoardChange& change) {
         setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
     }
 
-    // unreverse move for testing
+    decrementHash(change.move, change.player, change.capturedGuard, change.capturedTower, change.captured_height);
+
+    // unreverse move
     change.move.reverse();
 }
+
 
 int32_t Board::evaluate(uint8_t player) const
 {
