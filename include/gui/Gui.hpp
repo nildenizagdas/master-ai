@@ -15,6 +15,7 @@
 #include "PvAIState.hpp"
 #include "AIvAIState.hpp"
 #include "BenchmarkState.hpp"
+#include "ClientState.hpp"
 
 
 class Gui {
@@ -34,6 +35,9 @@ public:
             currentState = std::make_unique<AIvAIState>(*this, window);
         } else if (stateName == "BenchmarkState") {
             currentState = std::make_unique<BenchmarkState>(*this, window);
+        }
+        else if (stateName == "ClientState") {
+            currentState = std::make_unique<ClientState>(*this, window);
         }
     }
 

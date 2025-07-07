@@ -11,6 +11,8 @@ add_executable(Master_AI
         gui/guiStates/MainMenuState.cpp
         gui/guiStates/PvPState.cpp
         gui/guiStates/AIvAIState.cpp
+        gui/guiStates/ClientState.cpp
+        ../include/gui/ClientState.hpp
 )
 target_include_directories(Master_AI PRIVATE
         ${CMAKE_SOURCE_DIR}/include

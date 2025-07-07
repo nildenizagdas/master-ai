@@ -6,6 +6,6 @@
 #define CLIENT_HPP
 
 
-int client();
+int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer);
 
 #endif //CLIENT_HPP

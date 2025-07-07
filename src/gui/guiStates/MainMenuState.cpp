@@ -20,7 +20,7 @@ MainMenuState::MainMenuState(Gui& gui, sf::RenderWindow& window): gui(gui), wind
     style.Colors[ImGuiCol_ButtonHovered] = ImVec4(255.f, 255.f, 255.f, 0.1f); // grey
     style.Colors[ImGuiCol_ButtonActive] = ImVec4(255.f, 255.f, 255.f, 0.4f); // light grey
     style.FramePadding = ImVec2(8, 8); // bigger button padding
-    style.ItemSpacing = ImVec2(0, 20); // bigger distance between items
+    style.ItemSpacing = ImVec2(0, 10); // bigger distance between items
     style.WindowPadding = ImVec2(50, 5);
     style.FrameRounding = 4.0f;
 
@@ -42,7 +42,7 @@ void MainMenuState::handleInput() {
     const sf::Vector2u windowSize = window.getSize();
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + static_cast<float>(windowSize.x)/2 - textWidth/2); // Center the title horizontally
     ImGui::Text("Master AI");
-    ImGui::SetWindowFontScale(1.f);
+    ImGui::SetWindowFontScale(0.8f);
 
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 30); // Add some space below the title
     if (ImGui::Button("Player vs Player")) {
@@ -58,6 +58,11 @@ void MainMenuState::handleInput() {
     if(ImGui::Button("Benchmarks")) {
         gui.setState("BenchmarkState", window);
     }
+
+    if(ImGui::Button("Client")) {
+        gui.setState("ClientState", window);
+    }
+
     ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window
     if(ImGui::Button("Exit")) {
         window.close();
