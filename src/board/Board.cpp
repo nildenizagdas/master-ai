@@ -492,6 +492,22 @@ bool Board::isCapture(const Move& move, const uint8_t player) const {
     return occupied && enemyOwnsTarget;
 }
 
+bool Board::isTowerCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool tower = isBitSet(towers, move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return tower && enemyOwnsTarget;
+}
+
+bool Board::isGuardCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool guard = isBitSet(guards, move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return guard && enemyOwnsTarget;
+}
+
+
+
 bool Board::isStack(const Move& move, const uint8_t player) const {
     // True if target square is occupied by the same player
     const bool occupied = isOccupied(move.to_row, move.to_col);

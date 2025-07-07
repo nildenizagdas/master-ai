@@ -102,6 +102,8 @@ public:
 
    // check if a move is a capture move
    [[nodiscard]] bool isCapture(const Move &move, uint8_t player) const;
+   [[nodiscard]] bool isTowerCapture(const Move &move, uint8_t player) const;
+   [[nodiscard]] bool isGuardCapture(const Move &move, uint8_t player) const;
 
    // check if a move is a stack move (moving a tower onto another tower)
    [[nodiscard]] bool isStack(const Move &move, uint8_t player) const;

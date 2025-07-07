@@ -41,7 +41,6 @@ int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer) {
             if (msg["end"]) break;
 
 
-
             // 5. Nur handeln, wenn am Zug
             if ((msg["turn"] == "r" && clientPlayer == 0) ||
                 (msg["turn"] == "b" && clientPlayer == 1) && msg["bothConnected"])

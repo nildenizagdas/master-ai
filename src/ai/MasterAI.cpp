@@ -124,9 +124,12 @@ void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t play
         std::iter_swap(moves.begin(), it);
     }
     std::sort(moves.begin() + (ttMove != Move{}), moves.end(), [&](const Move& a, const Move& b) {
-        // priority: Capture > Stack > Rest
-        const bool aCap = board.isCapture(a, player);
-        const bool bCap = board.isCapture(b, player);
+        // priority: Guard Capture > Tower Capture > Stack > Rest
+        const bool aGCap = board.isGuardCapture(a, player);
+        const bool bGCap = board.isGuardCapture(b, player);
+        if (aGCap != bGCap) return aGCap > bGCap;
+        const bool aCap = board.isTowerCapture(a, player);
+        const bool bCap = board.isTowerCapture(b, player);
         if (aCap != bCap) return aCap > bCap;
         const bool aStack = board.isStack(a, player);
         const bool bStack = board.isStack(b, player);

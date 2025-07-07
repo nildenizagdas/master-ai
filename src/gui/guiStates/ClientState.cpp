@@ -64,7 +64,7 @@ void ClientState::handleInput()
 
         } else
         {
-            ImGui::Text("Spieler %s ist am Zug %s", currentPlayer == 0 ? "Blau" : "Rot", "\n", currentPlayer == clientPlayer ? "(Dieser Client)" : "");
+            ImGui::Text("Spieler %s ist am Zug %s", currentPlayer == 0 ? "Blau" : "Rot", currentPlayer == clientPlayer ? "(Diese KI)" : "");
         }
     }
     ImGui::SetCursorPosX(50.f);
