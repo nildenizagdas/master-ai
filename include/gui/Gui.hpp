@@ -23,7 +23,7 @@ public:
     Gui();
     void run();
 
-    // this could be changed later so save and reuse states instead of creating new ones
+    // this could be changed later to save and reuse states instead of creating new ones
     void setState(const std::string& stateName, sf::RenderWindow& window) {
         if (stateName == "MainMenuState") {
             currentState = std::make_unique<MainMenuState>(*this,window);
@@ -35,9 +35,10 @@ public:
             currentState = std::make_unique<AIvAIState>(*this, window);
         } else if (stateName == "BenchmarkState") {
             currentState = std::make_unique<BenchmarkState>(*this, window);
-        }
-        else if (stateName == "ClientState") {
+        } else if (stateName == "ClientState") {
             currentState = std::make_unique<ClientState>(*this, window);
+        } else {
+            throw std::runtime_error("Unknown state: " + stateName);
         }
     }
 

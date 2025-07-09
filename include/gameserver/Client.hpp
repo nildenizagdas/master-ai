@@ -5,7 +5,8 @@
 #ifndef CLIENT_HPP
 #define CLIENT_HPP
 
+#include <atomic>
 
-int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer);
+int client(Board &board, std::atomic<uint8_t> &clientPlayer, std::atomic<uint8_t> &currentPlayer);
 
 #endif //CLIENT_HPP

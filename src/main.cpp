@@ -3,6 +3,9 @@
 
 #include "board/Board.hpp"
 #include "main.hpp"
+
+#include <gameserver/Client.hpp>
+
 #include "gui/Gui.hpp"
 #include "ai/MasterAI.hpp"
 
@@ -22,11 +25,21 @@ int main()
     Gui gui;
     gui.run();
 
-    // client();
+    // Board board;
+    // std::atomic<uint8_t> clientPlayer = 0;
+    // std::atomic<uint8_t> currentPlayer = 0;
+    //
+    // client(board, clientPlayer, currentPlayer);
 
     // Board board;
+    // board.parseFEN("2RG4/1b15/4r1r11/7/7/2r11r12/3BG3");
+    // board.print();
+    //
+    // SearchResult searchResult = searchBestMove(board, 1, 2400, 0, true, true, true, true);
+    // std::cout << "Best move: ";
+    // searchResult.bestMove.print();
+    // std::cout << "Score: " << searchResult.score << std::endl;
 
-    // SearchResult searchResult = searchBestMove(board, 0, 1000, 1);
 
     return 0;
 }

@@ -47,20 +47,30 @@ void MainMenuState::handleInput() {
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 30); // Add some space below the title
     if (ImGui::Button("Player vs Player")) {
         gui.setState("PvPState", window);
+        ImGui::End();
+        return;
     }
     if (ImGui::Button("Player vs AI")) {
         gui.setState("PvAIState", window);
+        ImGui::End();
+        return;
     }
     if(ImGui::Button("AI vs AI")) {
         gui.setState("AIvAIState", window);
+        ImGui::End();
+        return;
     }
 
     if(ImGui::Button("Benchmarks")) {
         gui.setState("BenchmarkState", window);
+        ImGui::End();
+        return;
     }
 
     if(ImGui::Button("Client")) {
         gui.setState("ClientState", window);
+        ImGui::End();
+        return;
     }
 
     ImGui::SetCursorPosY(static_cast<float>(window.getSize().y - 150)); // Position the button at the bottom of the window

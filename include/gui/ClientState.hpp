@@ -10,8 +10,7 @@
 class ClientState final : public GuiState
 {
 public:
-    ClientState(Gui& gui, sf::RenderWindow& window)
-        : gui(gui), window(window) {};
+    ClientState(Gui& gui, sf::RenderWindow& window);
     void setupImGuiWindow() const;
     void drawBackToMainMenuButton() const;
     void handleInput() override;
@@ -23,9 +22,9 @@ private:
     Board board;
     std::stack<BoardChange> changes;
     std::jthread clientThread;
-    bool clientThreadRunning = false;
-    uint8_t currentPlayer = 2;
-    uint8_t clientPlayer = 2;
+    std::atomic<bool> clientThreadRunning;
+    std::atomic<uint8_t> currentPlayer;
+    std::atomic<uint8_t> clientPlayer;
 };
 
 

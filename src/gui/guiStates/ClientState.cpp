@@ -8,6 +8,10 @@
 #include <imgui.h>
 #include <gui/Gui.hpp>
 
+ClientState::ClientState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window), clientThreadRunning(false), currentPlayer(2), clientPlayer(2)
+{
+}
+
 void ClientState::setupImGuiWindow() const
 {
     // set ImGui window size to match the SFML window size
@@ -58,7 +62,6 @@ void ClientState::handleInput()
 
         uint8_t isGameOver = board.isGameOver();
         if (isGameOver != 2) {
-            currentPlayer = 2;
             ImGui::Text("Spieler %s gewinnt!", isGameOver == 0 ? "Blau" : "Rot");
 
 

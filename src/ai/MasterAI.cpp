@@ -119,8 +119,8 @@ bool TTlookup(Board& board, AlphaBetaNode& node, size_t& ttHits, const std::func
 }
 
 void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t player, const Move ttMove) {
-    if (ttMove != Move{} && std::ranges::find(moves, ttMove) != moves.end()) {
-        const auto it = std::ranges::find(moves, ttMove);
+    if(moves.empty()) return;
+    if (const auto it = std::ranges::find(moves, ttMove); ttMove != Move{} && it != moves.end()) {
         std::iter_swap(moves.begin(), it);
     }
     std::sort(moves.begin() + (ttMove != Move{}), moves.end(), [&](const Move& a, const Move& b) {

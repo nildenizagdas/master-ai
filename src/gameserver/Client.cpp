@@ -7,7 +7,7 @@
 using json = nlohmann::json;
 
 
-int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer) {
+int client(Board &board, std::atomic<uint8_t> &clientPlayer, std::atomic<uint8_t> &currentPlayer) {
     try {
         // 1. Verbindung zum Server
         asio::io_context io;
@@ -18,8 +18,8 @@ int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer) {
         // 2. Spieler-ID empfangen
         char player_id[4];
         socket.read_some(asio::buffer(player_id));
-        clientPlayer = std::stoi(player_id);
-        std::cout << "Verbunden als Spieler " << clientPlayer << std::endl;
+        clientPlayer.store(std::stoi(player_id));
+        std::cout << "Verbunden als Spieler " << static_cast<int>(clientPlayer.load()) << std::endl;
 
         // 3. "get"-Anfrage senden
         json get_request = "get";
@@ -42,9 +42,9 @@ int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer) {
 
 
             // 5. Nur handeln, wenn am Zug und wenn beide Spieler verbunden sind
-            if (msg["bothConnected"] && ((msg["turn"] == "r" && clientPlayer == 0) || (msg["turn"] == "b" && clientPlayer == 1)) )
+            if (msg["bothConnected"] && ((msg["turn"] == "r" && clientPlayer.load() == 0) || (msg["turn"] == "b" && clientPlayer.load() == 1)) )
             {
-                currentPlayer = clientPlayer; // Set currentPlayer to clientPlayer before making a move
+                currentPlayer.store(clientPlayer.load()); // Set currentPlayer to clientPlayer before making a move
 
                 // 6. FEN parsen (ohne " r"/" b" am Ende)
                 std::string fen = msg["board"].get<std::string>();
@@ -53,28 +53,45 @@ int client(Board &board, uint8_t &clientPlayer, uint8_t &currentPlayer) {
                 board.parseFEN(fen);
                 Board boardCopy = board; // Copy the board state for the AI
                 // board.print();
-                SearchResult result = searchBestMove(boardCopy, !clientPlayer, std::min(2400, msg["time"].get<int>()-200), 0, true, true, true, true);
+                // auto start = std::chrono::high_resolution_clock::now();
+
+                std::cout << "Suche startet." << std::endl;
+                std::string bfen = board.toFEN();
+                std::cout << "Aktuelle FEN: " << bfen << std::endl;
+                SearchResult result = searchBestMove(boardCopy, !clientPlayer.load(), 2400, 0, true, true, true, true);
+                std::cout << "Suche abgeschlossen. " << std::endl;
+
+                // auto end = std::chrono::high_resolution_clock::now();
+                // auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+                // if( duration.count() > 2400) {
+                //     std::cout << "AI took too long: " << duration.count() << "ms" << std::endl;
+                // }
                 Move m = result.bestMove;
-                board.doBoardChange(m, !clientPlayer);
+                board.doBoardChange(m, !clientPlayer.load());
                 // 7. Zug im Server-Format senden
-                json response = {
-                    {"move",
-                     std::string(1, 'A' + m.from_col) + std::to_string(m.from_row + 1) + "-" +
-                     std::string(1, 'A' + m.to_col) + std::to_string(m.to_row + 1) + "-" +
-                     std::max(std::to_string(m.height), std::to_string(1))}
-                };
+                // json response = {
+                //     {"move",
+                //      std::string(1, 'A' + m.from_col) + std::to_string(m.from_row + 1) + "-" +
+                //      std::string(1, 'A' + m.to_col) + std::to_string(m.to_row + 1) + "-" +
+                //      std::max(std::to_string(m.height), std::to_string(1))}
+                // };
+                std::string move_str = std::string(1, 'A' + m.from_col) + std::to_string(m.from_row + 1) + "-" +
+                       std::string(1, 'A' + m.to_col) + std::to_string(m.to_row + 1) + "-" +
+                       std::to_string(m.height);
+                json response = move_str;
+
                 std::string response_str = response.dump() + "\n";
                 // std::cout << "Sende Zug: " << response_str  << std::endl;
                 socket.write_some(asio::buffer(response_str));
-                currentPlayer = !clientPlayer; // Set currentPlayer to enemy player after sending the move
+                currentPlayer.store(!clientPlayer.load()); // Set currentPlayer to the opponent after making a move
             } else
             {
                 socket.write_some(asio::buffer(get_request_str));
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
             }
         }
     } catch (std::exception& e) {
-        std::cerr << "FEHLER: " << e.what() << std::endl;
+        std::cerr << "ERROR: " << e.what() << std::endl;
         return 1;
     }
     return 0;

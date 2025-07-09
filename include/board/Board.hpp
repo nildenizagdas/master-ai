@@ -20,9 +20,9 @@ inline std::map<uint8_t,char> columns = {
 };
 
 struct Move {
-   uint8_t from_row, from_col;
-   uint8_t to_row, to_col;
-   uint8_t height; // 0 for guard
+   uint8_t from_row = 0, from_col = 0 ;
+   uint8_t to_row = 0, to_col = 0;
+   uint8_t height = 0; // 0 for guard
 
    void print() const;
    void reverse() {
@@ -119,7 +119,7 @@ public:
    void parseFEN(const std::string& fen);
    [[nodiscard]] static std::vector<Move> parseMoves(const std::string& moves) ;
 
-   [[nodiscard]] BoardChange doBoardChange(const Move& move, uint8_t player);
+   BoardChange doBoardChange(const Move& move, uint8_t player);
    void undoBoardChange(BoardChange& change);
    [[nodiscard]] int32_t evaluate(uint8_t player, const std::vector<Move> &playerMoves) const;
 
