@@ -8,10 +8,7 @@
 
 
 MainMenuState::MainMenuState(Gui& gui, sf::RenderWindow& window): gui(gui), window(window) {
-    // set ImGui window size to match the SFML window size
-    const sf::Vector2u windowSize = window.getSize();
-    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
-    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
+
 
     // change style
     ImGuiStyle& style = ImGui::GetStyle();
@@ -33,13 +30,17 @@ MainMenuState::MainMenuState(Gui& gui, sf::RenderWindow& window): gui(gui), wind
 
 void MainMenuState::handleInput() {
 
+    // set ImGui window size to match the SFML window size
+    const sf::Vector2u windowSize = window.getSize();
+    ImGui::SetNextWindowPos(ImVec2(0, 0)); // position at top-left corner
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y))); // fullscreen
+
     ImGui::Begin("Main Menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
 
     // title
     ImGui::SetWindowFontScale(2.f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20);
     const float textWidth = ImGui::CalcTextSize("Master AI").x;
-    const sf::Vector2u windowSize = window.getSize();
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + static_cast<float>(windowSize.x)/2 - textWidth/2); // Center the title horizontally
     ImGui::Text("Master AI");
     ImGui::SetWindowFontScale(0.8f);

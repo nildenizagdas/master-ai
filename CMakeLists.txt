@@ -8,10 +8,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 set(BUILD_SHARED_LIBS OFF)
+
+if (MINGW)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static -static-libstdc++ -static-libgcc")
+endif()
+
 add_subdirectory(dependencies)
 add_subdirectory(src)
 
-
+# Include font_data.h in the executable
+add_dependencies(Master_AI generate_font_data)
 
 ##################
 # GoogleTest stuff

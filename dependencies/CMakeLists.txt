@@ -56,3 +56,17 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(asio)
+
+
+# Generate font_data.h from font.ttf
+set(FONT_FILE "${CMAKE_SOURCE_DIR}/resources/fonts/default.ttf")
+set(FONT_HEADER "${CMAKE_SOURCE_DIR}/include/font_data.h")
+set(XXD_PATH "C:/Program Files/Vim/vim91/xxd.exe")
+add_custom_command(
+        OUTPUT ${FONT_HEADER}
+        COMMAND xxd -i -n default_ttf ${FONT_FILE} > ${FONT_HEADER}
+        DEPENDS ${FONT_FILE}
+        COMMENT "Generating font_data.h"
+)
+add_custom_target(generate_font_data DEPENDS ${FONT_HEADER})
+

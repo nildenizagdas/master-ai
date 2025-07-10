@@ -5,6 +5,7 @@
 #include "imgui-SFML.h"
 #include "implot.h"
 #include "imgui_internal.h"
+#include "font_data.h"
 
 #include "gui/Gui.hpp"
 #include "main.hpp"
@@ -32,10 +33,11 @@ Gui::Gui()
 
     // load font
     ImGuiIO& io = ImGui::GetIO();
-    io.Fonts->AddFontFromFileTTF("../../resources/fonts/default.ttf", 18.0f);
+    io.Fonts->AddFontFromMemoryTTF(default_ttf, static_cast<int>(default_ttf_len), 18.0f);
     if(!ImGui::SFML::UpdateFontTexture()) {
         throw std::runtime_error("Failed to load font for ImGui");
     }
+    io.IniFilename = nullptr; // Disable ini file saving
     io.FontGlobalScale = 5.f;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
 
