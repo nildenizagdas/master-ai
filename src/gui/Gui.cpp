@@ -33,7 +33,9 @@ Gui::Gui()
 
     // load font
     ImGuiIO& io = ImGui::GetIO();
-    io.Fonts->AddFontFromMemoryTTF(default_ttf, static_cast<int>(default_ttf_len), 18.0f);
+    ImFontConfig font_cfg;
+    font_cfg.FontDataOwnedByAtlas = false;
+    io.Fonts->AddFontFromMemoryTTF(default_ttf, static_cast<int>(default_ttf_len), 18.0f, &font_cfg);
     if(!ImGui::SFML::UpdateFontTexture()) {
         throw std::runtime_error("Failed to load font for ImGui");
     }

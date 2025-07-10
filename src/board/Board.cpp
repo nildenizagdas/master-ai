@@ -103,7 +103,6 @@ void Board::incrementHash(const Move& move, const uint8_t player, const bool cap
 
 }
 
-
 void Board::decrementHash(const Move& move, const uint8_t player, const bool capturedGuard, const bool capturedTower, const uint8_t capturedHeight) {
 
     if(!initialized) {
@@ -600,7 +599,6 @@ void Board::clearBoard()
 std::string Board::toFEN() const
 {
     std::string fen;
-    const char* playerChars = "rb"; // r=red (player 1), b=blue (player 0)
 
     for (int row = 6; row >= 0; --row) 
     { // FEN starts with row 7
@@ -608,8 +606,6 @@ std::string Board::toFEN() const
 
         for (int col = 0; col < 7; ++col) 
         {
-            const uint64_t pos = 1ULL << (row * 7 + col);
-
             if (isBitSet(guards, row, col)) 
             {
                 // Guard (RG or BG)
@@ -622,6 +618,7 @@ std::string Board::toFEN() const
             } 
             else if (isBitSet(towers, row, col)) 
             {
+                const auto playerChars = "rb";
                 // Tower (r or b + height)
                 if (emptyCount > 0) 
                 {

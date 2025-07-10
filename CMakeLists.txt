@@ -17,7 +17,7 @@ add_subdirectory(dependencies)
 add_subdirectory(src)
 
 # Include font_data.h in the executable
-add_dependencies(Master_AI generate_font_data)
+#add_dependencies(Master_AI generate_font_data)
 
 ##################
 # GoogleTest stuff

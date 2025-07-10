@@ -1,7 +1,6 @@
-#include "../../include/ai/MasterAI.hpp"
+#include "ai/MasterAI.hpp"
 
 #include <chrono>
-#include <climits>
 #include <functional>
 #include <stack>
 #include <iostream>
@@ -69,9 +68,7 @@ void createTTentry(Board& board, const AlphaBetaNode &node, const int32_t score)
     entry.depth = node.depth;
     entry.bestMove = node.bestMove;
 
-    const int32_t entryScore = score;
-
-    if (entryScore <= node.alphaOrig) {
+    if (const int32_t entryScore = score; entryScore <= node.alphaOrig) {
         entry.flag = TTFlag::UPPERBOUND;
     } else if (entryScore >= node.betaOrig) {
         entry.flag = TTFlag::LOWERBOUND;
@@ -83,8 +80,7 @@ void createTTentry(Board& board, const AlphaBetaNode &node, const int32_t score)
     // check if the new entry is better than the existing one
     // board.initializeHash(node.player);
     const auto hash = board.getHash();
-    const auto it = board.transpositionTable.find(hash);
-    if (it == board.transpositionTable.end() || entry.depth >= it->second.depth) {
+    if (const auto it = board.transpositionTable.find(hash); it == board.transpositionTable.end() || entry.depth >= it->second.depth) {
         board.transpositionTable[hash] = entry;
     }
 }
@@ -93,24 +89,23 @@ bool TTlookup(Board& board, AlphaBetaNode& node, size_t& ttHits, const std::func
 {
     // board.initializeHash(node.player);
     const uint64_t hash = board.getHash();
-    auto it = board.transpositionTable.find(hash);
-    if (it != board.transpositionTable.end()) {
-        ++ttHits;
-        TTEntry& entry = it->second;
-        if (entry.depth >= node.depth) {
+    if (const auto it = board.transpositionTable.find(hash); it != board.transpositionTable.end()) {
+        if (auto&[score, depth, flag, bestMove] = it->second; depth >= node.depth) {
             // if (entry.bestMove == Move{}) {
             //     std::cerr << "Warning: Transposition table hit with empty bestMove at depth " << node.depth << std::endl;
             // }
-            node.bestMove = entry.bestMove; // set best move from transposition table
-            switch (entry.flag) {
+            ttHits++;
+            // std::cout << "TT Hit: " << entry.score << " at depth " << entry.depth << std::endl;
+            node.bestMove = bestMove; // set best move from transposition table
+            switch (flag) {
             case TTFlag::EXACT:
-                completeChild(entry.score);
+                completeChild(score);
                 return true;
             case TTFlag::LOWERBOUND:
-                node.alpha = std::max(node.alpha, entry.score);
+                node.alpha = std::max(node.alpha, score);
                 break;
             case TTFlag::UPPERBOUND:
-                node.beta = std::min(node.beta, entry.score);
+                node.beta = std::min(node.beta, score);
                 break;
             }
         }
@@ -126,14 +121,11 @@ void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t play
     std::sort(moves.begin() + (ttMove != Move{}), moves.end(), [&](const Move& a, const Move& b) {
         // priority: Guard Capture > Tower Capture > Stack > Rest
         const bool aGCap = board.isGuardCapture(a, player);
-        const bool bGCap = board.isGuardCapture(b, player);
-        if (aGCap != bGCap) return aGCap > bGCap;
+        if (const bool bGCap = board.isGuardCapture(b, player); aGCap != bGCap) return aGCap > bGCap;
         const bool aCap = board.isTowerCapture(a, player);
-        const bool bCap = board.isTowerCapture(b, player);
-        if (aCap != bCap) return aCap > bCap;
+        if (const bool bCap = board.isTowerCapture(b, player); aCap != bCap) return aCap > bCap;
         const bool aStack = board.isStack(a, player);
-        const bool bStack = board.isStack(b, player);
-        if (aStack != bStack) return aStack > bStack;
+        if (const bool bStack = board.isStack(b, player); aStack != bStack) return aStack > bStack;
         // Optional: sort by height of the tower
         if (a.height != b.height) return a.height > b.height;
         // Fallback: lexicographical order
@@ -169,9 +161,8 @@ SearchResult startNegamax(Board& board, const uint8_t startPlayer, const uint32_
             if (!node.isRoot) {
                 board.undoBoardChange(node.boardChange);
                 nodeStack.pop();
-                NegamaxNode& parent = nodeStack.top();
 
-                if (score > parent.bestScore) {
+                if (NegamaxNode& parent = nodeStack.top(); score > parent.bestScore) {
                     parent.bestScore = score;
                     parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
                 }
@@ -281,9 +272,8 @@ SearchResult startAlphaBeta(
 
                 board.undoBoardChange(node.boardChange);
                 nodeStack.pop();
-                AlphaBetaNode& parent = nodeStack.top();
 
-                if (parent.player) {
+                if (AlphaBetaNode& parent = nodeStack.top(); parent.player) {
                     if (score > parent.alpha) {
                         parent.alpha = score;
                         parent.bestMove = parent.possibleMoves[parent.moveIndex - 1];
@@ -427,6 +417,7 @@ SearchResult startAlphaBeta(
         }
     }
 
+    // std::cout << "TT Hits: " << ttHits << std::endl;
     return result;
 }
 
@@ -524,9 +515,7 @@ SearchResult searchBestMove(
         }
     }
 
-    std::vector<Move> moves = board.getPossibleMoves(currentPlayer);
-
-    if (std::ranges::find(moves, result.bestMove) == moves.end()) {
+    /*if (std::vector<Move> moves = board.getPossibleMoves(currentPlayer); std::ranges::find(moves, result.bestMove) == moves.end()) {
         std::cout << "ERROR: Wrong Move generated" << std::endl;
         result.bestMove.print();
         std::cout << "Possible Moves: " << std::endl;
@@ -534,7 +523,7 @@ SearchResult searchBestMove(
             move.print();
         }
         board.print();
-    }
+    }*/
 
     return result;
 }

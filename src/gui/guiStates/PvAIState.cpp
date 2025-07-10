@@ -19,6 +19,24 @@ PvAIState::PvAIState(Gui& gui, sf::RenderWindow& window) : gui(gui), window(wind
 {
 }
 
+void PvAIState::choosePlayer() {
+    int selected = 2;
+    ImGui::Text("Wähle deine Farbe (Der Beginner wird ausgelost).");
+    ImGui::RadioButton("Blau", &selected, 0);
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 20);
+    ImGui::RadioButton("Rot", &selected, 1);
+    if (selected != 2) {
+        chosenPlayer = selected;
+    }
+
+    // random start player
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::uniform_int_distribution<> dis(0, 1);
+    currentPlayer = dis(gen); // Initial random number
+}
+
 void PvAIState::setupImGuiWindow() const
 {
     // set ImGui window size to match the SFML window size
@@ -35,24 +53,9 @@ void PvAIState::handleInput() {
 
     setupImGuiWindow();
 
-
     // choose player (color)
     if (chosenPlayer == 2) {
-        int selected = 2;
-        ImGui::Text("Wähle deine Farbe (Der Beginner wird ausgelost).");
-        ImGui::RadioButton("Blau", &selected, 0);
-        ImGui::SameLine();
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 20);
-        ImGui::RadioButton("Rot", &selected, 1);
-        if (selected != 2) {
-            chosenPlayer = selected;
-        }
-
-        // random start player
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        std::uniform_int_distribution<> dis(0, 1);
-        currentPlayer = dis(gen); // Initial random number
+        choosePlayer();
 
     } else if (!startGame) {
         uint8_t two = 2;
