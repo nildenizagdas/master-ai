@@ -12,41 +12,6 @@ constexpr int32_t p0Wins = -10000;
 constexpr int32_t p1Wins = 10000;
 
 
-// DONE
-//TODO : implement iterative deepening
-
-
-// DEADLINE: 21.05.25
-//TODO : implement alpha beta pruning Til
-//TODO : implement time management Til
-//TODO : Gameserveranbindung Ipek
-//TODO : Präsentation Andi
-//TODO : Benchmarks Til
-//TODO : Screencasts Til
-
-// DEADLINE: 08.06.25
-//TODO : implement transposition table Andi
-//TODO : implement aspiration windows Nildeniz
-//TODO : implement move ordering Ipek
-//TODO : Refactoring + Testcases Til
-
-// also done
-//TODO : implement late move reduction
-//TODO : implement null move pruning
-
-
-
-// i.a. later
-//TODO : implement quiescence search
-//TODO : implement killer move heuristic
-//TODO : implement principal variation search
-//TODO : implement Monte Carlo Tree Search
-//TODO : implement neural network evaluation
-//TODO : implement endgame tablebase
-//TODO : implement opening book
-//TODO : implement parallel search
-//TODO : implement distributed search
-//TODO : improve possibleMoves() usage e.g. via caching
 
 void createNegamaxChildNode(Board& board, std::stack<NegamaxNode>& nodeStack, NegamaxNode& parentNode) {
     const BoardChange change = board.doBoardChange(parentNode.possibleMoves[parentNode.moveIndex], parentNode.player);
@@ -119,14 +84,13 @@ void orderMoves(const Board& board, std::vector<Move>& moves, const uint8_t play
         std::iter_swap(moves.begin(), it);
     }
     std::sort(moves.begin() + (ttMove != Move{}), moves.end(), [&](const Move& a, const Move& b) {
-        // priority: Guard Capture > Tower Capture > Stack > Rest
+        // priority: Guard Capture > Tower Capture > Stack > Stacked Towers > Rest
         const bool aGCap = board.isGuardCapture(a, player);
         if (const bool bGCap = board.isGuardCapture(b, player); aGCap != bGCap) return aGCap > bGCap;
         const bool aCap = board.isTowerCapture(a, player);
         if (const bool bCap = board.isTowerCapture(b, player); aCap != bCap) return aCap > bCap;
         const bool aStack = board.isStack(a, player);
         if (const bool bStack = board.isStack(b, player); aStack != bStack) return aStack > bStack;
-        // Optional: sort by height of the tower
         if (a.height != b.height) return a.height > b.height;
         // Fallback: lexicographical order
         return a < b;
@@ -234,10 +198,10 @@ SearchResult startAlphaBeta(
     nodeStack.push({
         {},
         true,
-        false,
         board.getPossibleMoves(startPlayer),
         0,
         startPlayer,
+        0,
         0,
         {},
         alpha,
@@ -266,7 +230,7 @@ SearchResult startAlphaBeta(
         auto completeChild = [&](const int32_t score) {
             if (!node.isRoot) {
 
-                if (useTranspositionTable && node.bestMove != Move{} && score != p0Wins && score != p1Wins) {
+                if (useTranspositionTable && node.reduction == 0 && node.bestMove != Move{} && score != p0Wins && score != p1Wins) {
                     createTTentry(board, node, score);
                 }
 
@@ -327,7 +291,7 @@ SearchResult startAlphaBeta(
         }
 
         // check for max depth
-        if (node.depth >= maxDepth) {
+        if (node.depth + node.reduction >= maxDepth) {
             completeChild(board.evaluate(node.player, node.possibleMoves));
             continue;
         }
@@ -352,22 +316,22 @@ SearchResult startAlphaBeta(
             }
 
             // Late Move Reduction: reduce search depth for late moves
-            const bool doReduce = !node.isReduced && node.moveIndex >= 4 && node.depth >= 3 && board.isQuiet(node.possibleMoves[node.moveIndex], node.player) ;
-            const int reduction = (node.moveIndex >= 10 && node.depth >= 5) ? 3 : 2;
+            const bool doReduce = node.reduction==0 && node.moveIndex >= 6 && node.depth >= 3 && board.isQuiet(node.possibleMoves[node.moveIndex], node.player) ;
+            const uint8_t reduction = (node.moveIndex >= 10 && node.depth >= 5) ? 2 : 1;
 
             // create a board change
             const BoardChange change = board.doBoardChange(node.possibleMoves[node.moveIndex], node.player);
 
 
-            if (useLateMoveReduction && doReduce && !node.isRoot) {
+            if (useLateMoveReduction && doReduce) {
                 nodeStack.push({
                     {},
                     false,
-                    true,
                     board.getPossibleMoves(!node.player),
                     0,
                     !node.player,
-                    node.depth + reduction, // increase depth by 2 or 3 for reduced search
+                    node.depth + 1,
+                    reduction, // increase depth by 1 or 2 for reduced search
                     change,
                     -node.alpha -1, // null window
                     -node.alpha,
@@ -378,11 +342,11 @@ SearchResult startAlphaBeta(
                 nodeStack.push({
                     {},
                     false,
-                    false,
                     board.getPossibleMoves(!node.player),
                     0,
                     !node.player,
                     node.depth + 1,
+                    0, // no reduction
                     change,
                     node.alpha,
                     node.beta,
@@ -398,17 +362,17 @@ SearchResult startAlphaBeta(
             node.moveIndex++;
 
             // correct counting for reduced nodes
-            result.nodesPerDepth[node.depth + (doReduce ? reduction : 1)]++;        }
+            result.nodesPerDepth[node.depth]++;
+        }
 
 
         // all child nodes have been explored, check score, delete node, return to parent (decrease depth)
         else {
 
             // Late Move Reduction re-search, if score not in AB-interval
-            const int score = node.player ? node.alpha : node.beta;
-            if (node.isReduced && score > node.alphaOrig && score < node.beta) {
+            if (const int score = node.player ? node.alpha : node.beta; node.reduction!=0 && score > node.alphaOrig && score < node.beta) {
                 // Re-search at full depth
-                node.isReduced = false;
+                node.reduction = 0; // reset reduction
                 node.moveIndex--; // Reprocess same move
                 board.undoBoardChange(node.boardChange); // Undo last move
                 continue;

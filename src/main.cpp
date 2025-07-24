@@ -26,8 +26,8 @@ int main()
     gui.run();
 
     // Board board;
-    // std::atomic<uint8_t> clientPlayer = 0;
-    // std::atomic<uint8_t> currentPlayer = 0;
+    // std::atomic<uint8_t> clientPlayer = 2;
+    // std::atomic<uint8_t> currentPlayer = 2;
     //
     // client(board, clientPlayer, currentPlayer);
 

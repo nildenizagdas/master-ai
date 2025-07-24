@@ -89,8 +89,7 @@ void Board::incrementHash(const Move& move, const uint8_t player, const bool cap
 
     // Add new piece to target square
     if (move.height > 0) {
-        const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col];
-        if (newHeight > move.height) {
+        if (const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col]; newHeight > move.height) {
             hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
             hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
         } else {
@@ -143,8 +142,7 @@ void Board::decrementHash(const Move& move, const uint8_t player, const bool cap
 
     // Restore piece on source square (the one that was removed in the forward move)
     if (move.height > 0) {
-        const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col];
-        if (newHeight > move.height) {
+        if (const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col]; newHeight > move.height) {
             hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
             hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
         } else {
@@ -527,8 +525,7 @@ bool Board::isQuiet(const Move &move, const uint8_t player) const {
 uint8_t Board::isGameOver() const
 {
     // player 0s guard was captured
-    const Bitboard player0_guard = guards & ~owner;
-    if(!player0_guard) {
+    if(const Bitboard player0_guard = guards & ~owner; !player0_guard) {
         //std::cout << "Player 0s guard was captured." << std::endl;
         return 1; // player 1 wins
     }
