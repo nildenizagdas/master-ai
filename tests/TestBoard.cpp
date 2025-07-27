@@ -63,8 +63,8 @@ TEST_F(TestBoard, GetPossibleMovesTestFEN)
 
 // main test case with unlimited FENs
 TEST_F(TestBoard, TestMultipleFENs) {
-    std::ifstream ifs("../testData/dataBoard.txt");
-    ASSERT_TRUE(ifs.is_open()) << "Kann test_cases.txt nicht öffnen";
+    std::ifstream ifs("../../testData/dataBoard.txt");
+    ASSERT_TRUE(ifs.is_open()) << "Kann dataBoard.txt nicht öffnen";
 
     std::string line;
     std::string fen;
@@ -292,16 +292,19 @@ TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
 
 TEST_F(TestBoard, EvaluateStartingPosition) {
     board.startgame();
-    int32_t score = board.evaluate(0);
+    const auto moves = board.getPossibleMoves(0);
+    const int32_t score = board.evaluate(0,moves);
     EXPECT_EQ(score, 0) << "Score should be 0 in starting position";
 }
 
 TEST_F(TestBoard, EvaluateMidgamePosition) {
     board.midgame();
     board.print();
-    const int32_t score = board.evaluate(0);
+    auto moves = board.getPossibleMoves(0);
+    auto moves1 = board.getPossibleMoves(1);
+    const int32_t score = board.evaluate(0, moves);
     EXPECT_NE(score, 0) << "Score should not be 0 in midgame position";
-    EXPECT_TRUE(score > board.evaluate(1))
+    EXPECT_TRUE(score > board.evaluate(1,moves1))
         << "Player 0 should have a higher score than Player 1 in midgame position";
 }
 

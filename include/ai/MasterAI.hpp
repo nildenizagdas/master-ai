@@ -40,11 +40,11 @@ struct NegamaxNode {
 struct AlphaBetaNode {
     Move bestMove;
     bool isRoot;
-    bool isReduced;
     std::vector<Move> possibleMoves;
     size_t moveIndex;
     uint8_t player;
     uint32_t depth;
+    uint8_t reduction;
     BoardChange boardChange;
     int32_t alpha;
     int32_t beta;

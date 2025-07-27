@@ -7,7 +7,7 @@
 #include <chrono>
 #include <atomic>
 
-#include "../board/Board.hpp"
+#include "board/Board.hpp"
 
 namespace Benchmark {
     // type: 0 = start, 1 = midgame, 2 = endgame

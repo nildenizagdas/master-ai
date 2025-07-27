@@ -1,8 +1,8 @@
 #include <asio.hpp>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include "../../include/board/Board.hpp"
-#include "../../include/ai/MasterAI.hpp"
+#include "board/Board.hpp"
+#include "ai/MasterAI.hpp"
 
 using json = nlohmann::json;
 
