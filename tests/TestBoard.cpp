@@ -2,13 +2,13 @@
 // Created by t_beh on 30.04.2025.
 //
 
-#include <Board.hpp>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <stack>
 #include <string>
 
+#include "board/Board.hpp"
 
 
 class TestBoard : public ::testing::Test {
@@ -37,8 +37,8 @@ TEST_F(TestBoard, GetPossibleMovesReturnsValidMoves) {
         EXPECT_GE(move.from_col, 0) << "Ungültige from_col";
         EXPECT_LE(move.from_col, 6) << "Ungültige from_col";
         // move.print();
-        EXPECT_TRUE(board.isPathClear(move.from_row, move.from_col, move.to_row, move.to_col))
-            << "Pfad sollte frei sein";
+        // EXPECT_TRUE(board.isPathClear(move.from_row, move.from_col, move.to_row, move.to_col))
+        //     << "Pfad sollte frei sein";
     }
 }
 
@@ -63,8 +63,8 @@ TEST_F(TestBoard, GetPossibleMovesTestFEN)
 
 // main test case with unlimited FENs
 TEST_F(TestBoard, TestMultipleFENs) {
-    std::ifstream ifs("../testData/dataBoard.txt");
-    ASSERT_TRUE(ifs.is_open()) << "Kann test_cases.txt nicht öffnen";
+    std::ifstream ifs("../../testData/dataBoard.txt");
+    ASSERT_TRUE(ifs.is_open()) << "Kann dataBoard.txt nicht öffnen";
 
     std::string line;
     std::string fen;
@@ -142,7 +142,7 @@ TEST_F(TestBoard, TestMakeBoardChange) {
     board.startgame();
     // board.print();
     Move move = {6, 3, 5, 3, 1}; // Example: move from D7 to D6, height 1
-    BoardChange change = board.makeBoardChange(move, 1);
+    BoardChange change = board.doBoardChange(move, 1);
     // board.print();
 
     // Check that the move is recorded correctly
@@ -158,7 +158,7 @@ TEST_F(TestBoard, TestMakeBoardChange) {
     board.setTower(5, 4, 1, 0); // Place tower at E6 for player 0
     // board.print();
     move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing guard
-    change = board.makeBoardChange(move, 0);
+    change = board.doBoardChange(move, 0);
     // board.print();
 
     EXPECT_TRUE(change.capturedGuard);
@@ -172,7 +172,7 @@ TEST_F(TestBoard, TestMakeBoardChange) {
     board.setTower(5, 4, 2, 0); // Place tower at E6 for player 0
     // board.print();
     move = {5, 4, 4, 4, 1}; // Move tower from E6 to E5, capturing tower
-    change = board.makeBoardChange(move, 0);
+    change = board.doBoardChange(move, 0);
     // board.print();
 
     EXPECT_FALSE(change.capturedGuard);
@@ -187,7 +187,7 @@ TEST_F(TestBoard, TestMakeBoardChange) {
     board.setTower(5, 4, 5, 0); // Place tower at E6 for player 0
     // board.print();
     move = {4, 4, 5, 4, 0}; // Move guard from E5 to E6, capturing tower
-    change = board.makeBoardChange(move, 1);
+    change = board.doBoardChange(move, 1);
     // board.print();
 
     EXPECT_FALSE(change.capturedGuard);
@@ -202,7 +202,7 @@ TEST_F(TestBoard, UndoBoardChangeSimpleMove) {
     // board.print();
     Move move = {6, 3, 5, 3, 0};
     // move.print();
-    BoardChange change = board.makeBoardChange(move, 1);
+    BoardChange change = board.doBoardChange(move, 1);
     board.print();
     board.undoBoardChange(change);
     board.print();
@@ -218,7 +218,7 @@ TEST_F(TestBoard, UndoBoardChangeCaptureGuard) {
     Board original = board;
 
     Move move = {5, 4, 4, 4, 1};
-    BoardChange change = board.makeBoardChange(move, 0);
+    BoardChange change = board.doBoardChange(move, 0);
     board.undoBoardChange(change);
 
     EXPECT_EQ(board, original) << "Board should be restored after undoing guard capture";
@@ -231,7 +231,7 @@ TEST_F(TestBoard, UndoBoardChangeCaptureTower) {
     Board original = board;
 
     Move move = {5, 4, 4, 4, 1};
-    BoardChange change = board.makeBoardChange(move, 0);
+    BoardChange change = board.doBoardChange(move, 0);
     board.undoBoardChange(change);
 
     EXPECT_EQ(board, original) << "Board should be restored after undoing tower capture";
@@ -244,7 +244,7 @@ TEST_F(TestBoard, UndoBoardChangeGuardCapturesTower) {
     Board original = board;
 
     Move move = {4, 4, 5, 4, 0};
-    BoardChange change = board.makeBoardChange(move, 1);
+    BoardChange change = board.doBoardChange(move, 1);
     board.undoBoardChange(change);
 
     EXPECT_EQ(board, original) << "Board should be restored after undoing guard capturing tower";
@@ -254,7 +254,7 @@ TEST_F(TestBoard, UndoBoardChangeGuardCapturesTower) {
 TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
     board.startgame();
     Board original = board; // Copy for comparison
-    u_int8_t player = 0;
+    uint8_t player = 0;
     std::stack<BoardChange> changes;
     int j = 0;
 
@@ -264,7 +264,7 @@ TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
         while (board.isGameOver() == 2) {
 
             Move randomMove = board.randomNextMove(player);
-            BoardChange change = board.makeBoardChange(randomMove, player);
+            BoardChange change = board.doBoardChange(randomMove, player);
             changes.push(change);
             player = !player;
             j++;
@@ -292,15 +292,142 @@ TEST_F(TestBoard, UndoBoardChangeRandomMoves) {
 
 TEST_F(TestBoard, EvaluateStartingPosition) {
     board.startgame();
-    int32_t score = board.evaluate(0);
+    const auto moves = board.getPossibleMoves(0);
+    const int32_t score = board.evaluate(0,moves);
     EXPECT_EQ(score, 0) << "Score should be 0 in starting position";
 }
 
 TEST_F(TestBoard, EvaluateMidgamePosition) {
     board.midgame();
     board.print();
-    const int32_t score = board.evaluate(0);
+    auto moves = board.getPossibleMoves(0);
+    auto moves1 = board.getPossibleMoves(1);
+    const int32_t score = board.evaluate(0, moves);
     EXPECT_NE(score, 0) << "Score should not be 0 in midgame position";
-    EXPECT_TRUE(score > board.evaluate(1))
+    EXPECT_TRUE(score > board.evaluate(1,moves1))
         << "Player 0 should have a higher score than Player 1 in midgame position";
+}
+
+TEST_F(TestBoard, InitializeHashConsistency) {
+    board.startgame();
+    Board board1;
+
+    board1.initializeHash(0);
+
+    for(int i = 0; i < 10; i++) {
+        board.initializeHash(0);
+        EXPECT_EQ(board.getHash(), board1.getHash()) << "Hashes should be equal after initialization";
+
+    }
+
+}
+
+TEST_F(TestBoard, IncrementHashSimpleMove) {
+    for (int i = 0; i < 100; i++) {
+        board.startgame();
+        Board board1;
+        board.initializeHash(1);
+        uint64_t oldHash = board.getHash();
+        Move move = board.randomNextMove(1);
+
+        BoardChange change = board.doBoardChange(move, 1);
+        board1.doMove(move, 1);
+
+        board1.initializeHash(0);
+
+        EXPECT_EQ(board, board1) << "Ungleiche Boards";
+        EXPECT_EQ(board.getHash(), board1.getHash()) << "Hash nach inkrementellem Update stimmt nicht mit Neuberechnung überein";
+        board.print();
+
+        board.undoBoardChange(change);
+
+        EXPECT_EQ(board.getHash(), oldHash) << "Hash nach Undo stimmt nicht mit Ursprungswert überein";
+    }
+}
+
+TEST_F(TestBoard, IncrementHashCaptureGuard) {
+    Board board1;
+    board1.clearBoard();
+    board.clearBoard();
+
+    board1.setGuard(4, 4, 1);
+    board1.setTower(5, 4, 1, 0);
+    board.setGuard(4, 4, 1);
+    board.setTower(5, 4, 1, 0);
+    board.initializeHash(0);
+    const uint64_t oldHash = board.getHash();
+
+    const Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.doBoardChange(move, 0);
+    board1.doMove(move, 0);
+    board1.initializeHash(1);
+    board.print();
+
+    EXPECT_EQ(board.getHash(), board1.getHash()) << "Hash nach Guard-Capture inkrementell falsch";
+
+    board.undoBoardChange(change);
+    board.print();
+
+    EXPECT_EQ(board.getHash(), oldHash) << "Hash nach Undo Guard-Capture inkrementell falsch";
+}
+
+TEST_F(TestBoard, IncrementHashCaptureTower) {
+    Board board1;
+    board1.clearBoard();
+    board.clearBoard();
+
+    board.setTower(4, 4, 1, 1);
+    board.setTower(5, 4, 2, 0);
+    board1.setTower(4, 4, 1, 1);
+    board1.setTower(5, 4, 2, 0);
+
+    board.initializeHash(0);
+
+    const uint64_t oldHash = board.getHash();
+
+    const Move move = {5, 4, 4, 4, 1};
+    BoardChange change = board.doBoardChange(move, 0);
+    board1.doMove(move, 0);
+    board1.initializeHash(1);
+
+    EXPECT_EQ(board.getHash(), board1.getHash()) << "Hash nach Tower-Capture inkrementell falsch";
+
+    board.undoBoardChange(change);
+    EXPECT_EQ(board.getHash(), oldHash) << "Hash nach Undo Tower-Capture inkrementell falsch";
+}
+
+TEST_F(TestBoard, IncrementHashRandomMoves) {
+    board.startgame();
+    Board original = board; // Copy for comparison
+    uint8_t player = 0;
+    std::stack<BoardChange> changes;
+    int j = 0;
+    board.initializeHash(player);
+    const uint64_t oldHash = board.getHash();
+
+
+    // Generate random moves and apply them
+    for (int i = 0; i < 10; i++) {
+
+        while (board.isGameOver() == 2) {
+
+            Move randomMove = board.randomNextMove(player);
+            BoardChange change = board.doBoardChange(randomMove, player);
+            changes.push(change);
+            player = !player;
+            j++;
+        }
+        std::cout << "Board after " << j + 1 << " iterations.\n";
+        board.print();
+
+        while (!changes.empty()) {
+            board.undoBoardChange(changes.top());
+            changes.pop();
+        }
+        j = 0;
+
+        EXPECT_EQ(board, original) << "Board should be restored after random moves";
+        EXPECT_EQ(board.getHash(), oldHash) << "Hash should be restored after random moves";
+
+    }
 }

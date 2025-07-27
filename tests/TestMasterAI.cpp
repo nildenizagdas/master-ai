@@ -4,7 +4,8 @@
 
 #include <fstream>
 #include <gtest/gtest.h>
-#include "MasterAI.hpp"
+
+#include "ai/MasterAI.hpp"
 
 class TestMasterAI : public ::testing::Test {
 protected:
@@ -13,7 +14,7 @@ protected:
 };
 
 TEST_F(TestMasterAI, TestNegamax) {
-    std::ifstream ifs("../testData/dataNegamax.txt");
+    std::ifstream ifs("../../testData/dataNegamax.txt");
     ASSERT_TRUE(ifs.is_open()) << "Kann dataNegamax.txt nicht öffnen";
 
     std::string line;
@@ -40,7 +41,7 @@ TEST_F(TestMasterAI, TestNegamax) {
                     board.parseFEN(fen);
                     board.print();
                     std::vector<Move> expectedBestMove = Board::parseMoves(moves_str);
-                    SearchResult result = searchBestMove(board, player, 2000000, 1, 5);
+                    SearchResult result = searchBestMove(board, player, 2000000, 1, false, false, false, false, 5);
                     Move bestMove = result.bestMove;
                     bestMove.print();
                     std::cout <<"Score: " << result.score << std::endl;

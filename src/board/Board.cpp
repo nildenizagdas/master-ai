@@ -1,7 +1,7 @@
 //
 // Created by t_beh on 24.04.2025.
 //
-#include "Board.hpp"
+#include "board/Board.hpp"
 #include <cmath>
 #include <random>
 #include <sstream>
@@ -14,6 +14,148 @@ void Move::print() const
 Board::Board()
 {
     startgame();
+}
+
+void Board::initializeHash(const uint8_t player) {
+    // Zobrist-tables: [pieceType][row][col][height]
+    // pieceType: 0=tower0, 1=tower1, 2=guard0, 3=guard1
+    // height: 0-9 (max 9 for tower)
+
+    uint64_t newHash = 0;
+    if (!initialized) {
+        std::mt19937_64 rng(0xBEEF1234);
+        for (auto & p : zobrist)
+            for (auto & r : p)
+                for (auto & c : r)
+                    for (size_t & h : c)
+                        h = rng();
+        zobristPlayer[0] = rng();
+        zobristPlayer[1] = rng();
+        initialized = true;
+    }
+    for (int row = 0; row < 7; ++row) {
+        for (int col = 0; col < 7; ++col) {
+            if (isBitSet(towers, row, col)) {
+                const int h = towerHeights[row * 7 + col];
+                if (isBitSet(owner, row, col)) {
+                    newHash ^= zobrist[1][row][col][h]; // tower1
+                } else {
+                    newHash ^= zobrist[0][row][col][h]; // tower0
+                }
+            } else if (isBitSet(guards, row, col)) {
+                if (isBitSet(owner, row, col)) {
+                    newHash ^= zobrist[3][row][col][0]; // guard1
+                } else {
+                    newHash ^= zobrist[2][row][col][0]; // guard0
+                }
+            }
+        }
+    }
+    newHash ^= zobristPlayer[player]; // include player to move
+    hash = newHash;
+}
+
+void Board::incrementHash(const Move& move, const uint8_t player, const bool capturedGuard, const bool capturedTower, const uint8_t capturedHeight) {
+
+    if(!initialized) {
+        initializeHash(player);
+    }
+
+    // Switch player: XOR out old player, XOR in new player
+    hash ^= zobristPlayer[player];
+    hash ^= zobristPlayer[1 - player];
+
+    // Remove piece from source square
+    if (move.height > 0) {
+        // Tower moved
+        const uint8_t fromHeight = towerHeights[move.from_row * 7 + move.from_col] + move.height; // vorherige Höhe
+        hash ^= zobrist[player][move.from_row][move.from_col][fromHeight];
+        if(fromHeight > move.height) {
+            // remaining piece
+            hash ^= zobrist[player][move.from_row][move.from_col][fromHeight - move.height];
+        }
+    } else {
+        // Guard moved
+        hash ^= zobrist[2 + player][move.from_row][move.from_col][0];
+    }
+
+    // Remove captured piece from target square if necessary
+    if (capturedGuard) {
+        hash ^= zobrist[2 + (1 - player)][move.to_row][move.to_col][0];
+    }
+    if (capturedTower) {
+        hash ^= zobrist[1 - player][move.to_row][move.to_col][capturedHeight];
+    }
+
+    // Add new piece to target square
+    if (move.height > 0) {
+        if (const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col]; newHeight > move.height) {
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
+        } else {
+            hash ^= zobrist[player][move.to_row][move.to_col][move.height];
+        }
+    } else {
+        hash ^= zobrist[2 + player][move.to_row][move.to_col][0];
+    }
+
+
+}
+
+void Board::decrementHash(const Move& move, const uint8_t player, const bool capturedGuard, const bool capturedTower, const uint8_t capturedHeight) {
+
+    if(!initialized) {
+        initializeHash(!player);
+    }
+
+    // Undo player switch (same as in incrementHash, but inverted)
+    hash ^= zobristPlayer[1 - player];
+    hash ^= zobristPlayer[player];
+
+    // Remove piece from target square (the one that was added in the forward move)
+   if (move.height > 0) {
+       if(!capturedGuard && !capturedTower)
+       {
+           const uint8_t fromIndex = move.from_row * 7 + move.from_col;
+           const uint8_t fromHeight = towerHeights[fromIndex] + move.height; // previous height before move
+           hash ^= zobrist[player][move.from_row][move.from_col][fromHeight];
+           if (fromHeight > move.height) {
+               // Add the reduced tower again if something remains
+               hash ^= zobrist[player][move.from_row][move.from_col][towerHeights[fromIndex]];
+           }
+       } else
+       {
+           hash ^= zobrist[player][move.from_row][move.from_col][move.height];
+       }
+
+    } else {
+        hash ^= zobrist[2 + player][move.from_row][move.from_col][0];
+    }
+
+    // Restore captured piece on target square if necessary
+    if (capturedGuard) {
+        hash ^= zobrist[2 + (1 - player)][move.from_row][move.from_col][0];
+    }
+    if (capturedTower) {
+        hash ^= zobrist[1 - player][move.from_row][move.from_col][capturedHeight];
+    }
+
+    // Restore piece on source square (the one that was removed in the forward move)
+    if (move.height > 0) {
+        if (const uint8_t newHeight = towerHeights[move.to_row * 7 + move.to_col]; newHeight > move.height) {
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight - move.height]; // remove old tower
+            hash ^= zobrist[player][move.to_row][move.to_col][newHeight]; // add new (stacked) tower
+        } else {
+            hash ^= zobrist[player][move.to_row][move.to_col][move.height];
+        }
+    } else {
+        hash ^= zobrist[2 + player][move.to_row][move.to_col][0];
+    }
+}
+
+uint64_t Board::getHash() const
+{
+    return hash;
 }
 
 void Board::print() const
@@ -33,7 +175,7 @@ void Board::print() const
             } else if (towers & pos) {
                 // towers
                 const bool isPlayer0 = !(owner & pos);
-                const uint8_t height = tower_heights[row * 7 + col];
+                const uint8_t height = towerHeights[row * 7 + col];
                 std::cout << " T" << (isPlayer0 ? "0_" : "1_") << static_cast<int>(height);
             } else {
                 // empty field
@@ -132,7 +274,7 @@ void Board::clearBit(Bitboard& board, const uint8_t row, const uint8_t col) {
       board &= ~(1ULL << (row * 7 + col));
 }
 
-bool Board::isBitSet(const Bitboard board, const uint8_t row, const uint8_t col) {
+bool Board::isBitSet(const Bitboard& board, const uint8_t row, const uint8_t col) {
     return (board & 1ULL << row * 7 + col) != 0;
 }
 
@@ -162,9 +304,9 @@ void Board::setTower(const uint8_t row, const uint8_t column, const uint8_t heig
 
     // if player owns the field, add height
     if(isBitSet(owner, row, column) == (player == 1)) {
-        tower_heights[index] += height;
+        towerHeights[index] += height;
     } else {
-        tower_heights[index] = height;
+        towerHeights[index] = height;
 
         if (player == 1) {
             setBit(owner, row, column);
@@ -178,7 +320,7 @@ void Board::setTower(const uint8_t row, const uint8_t column, const uint8_t heig
 // does not check for valid moves (better performance)
 void Board::setGuard(const uint8_t row, const uint8_t column, const uint8_t player) {
     setBit(guards, row, column);
-    tower_heights[row * 7 + column] = 0; // guard has no height
+    towerHeights[row * 7 + column] = 0; // guard has no height
 
     // there cannot be a tower on the same field as a tower
     clearBit(towers, row, column);
@@ -191,31 +333,34 @@ void Board::setGuard(const uint8_t row, const uint8_t column, const uint8_t play
     }
 }
 
+Piece Board::getPiece(const int row, const int col) const {
+    if (isBitSet(towers, row, col) && isBitSet(owner, row, col)) {
+        return Piece(false,towerHeights[row * 7 + col], 1); // tower of player 1
+    }
+    if (isBitSet(towers, row, col) && !isBitSet(owner, row, col)) {
+        return Piece(false,towerHeights[row * 7 + col], 0); // tower of player 0
+    }
+    if (isBitSet(guards, row, col) && isBitSet(owner, row, col)) {
+        return Piece(false,0,1); // guard of player 1
+    }
+    if (isBitSet(guards, row, col) && !isBitSet(owner, row, col)) {
+        return Piece(false,0,0); // guard of player 0
+    }
+    return Piece(true, 0,0); // empty field
+}
+
+void Board::deletePiece(const int row, const int col) {
+    if (isBitSet(towers, row, col)) {
+        clearBit(towers, row, col);
+        towerHeights[row * 7 + col] = 0; // reset height
+    } else if (isBitSet(guards, row, col)) {
+        clearBit(guards, row, col);
+    }
+}
+
 // check if a field is occupied by a tower or guard
 bool Board::isOccupied(const int row, const int col) const {
     return isBitSet(guards | towers, row, col);
-}
-
-// check if there is pieces in between two fields
-bool Board::isPathClear(const uint8_t from_row, const uint8_t from_col, const uint8_t to_row, const uint8_t to_col) const
-{
-
-    // 1 right, -1 left, 0 no movement
-    const int directionRows = to_row > from_row ? 1 : to_row < from_row ? -1 : 0;
-
-    // 1 up, -1 down, 0 no movement
-    const int directionColumns = to_col > from_col ? 1 : to_col < from_col ? -1 : 0;
-
-    // one difference should be 0 -> can only move in one direction
-    int steps = std::max(std::abs(to_row - from_row), std::abs(to_col - from_col));
-    for (int i = 1; i < steps; ++i) {
-        const uint8_t r = from_row + i * directionRows;
-        const uint8_t c = from_col + i * directionColumns;
-        if (isBitSet(towers | guards, r, c)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 // retuns all possible moves for a player (see Move struct in Board.hpp)
@@ -224,6 +369,10 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
 {
     // list of moves
     std::vector<Move> moves;
+
+    // the max amount of moves should be 32, so even 31 should be enough
+    moves.reserve(32);
+
     constexpr int8_t directions[4][2] = {{0, 1},  {1, 0}, {0, -1}, {-1, 0}}; // right, down, left, up
     Bitboard t;
     Bitboard g;
@@ -245,7 +394,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
         t &= t - 1;
         const uint8_t row = index / 7;
         const uint8_t col = index % 7;
-        const uint8_t maxHeight = tower_heights[index];
+        const uint8_t maxHeight = towerHeights[index];
 
         // check every direction
         for(const auto& dir : directions)
@@ -253,8 +402,8 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
             for (uint8_t height = 1; height <= maxHeight; ++height)
             {
                 // target field coordinates
-                const int8_t to_row = row + height * dir[0];
-                const int8_t to_col = col + height * dir[1];
+                const int to_row = row + height * dir[0];
+                const int to_col = col + height * dir[1];
 
                 // check if target field is not in bounds
                 if ( !(to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7))
@@ -270,7 +419,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
 
                 /* if statement for every possibility, even if there would be no move (like own guard).
                  * This is because a tower cannot jump over pieces. The if statement breaks the loop
-                 * because the tower cannot move further in this direction anyways.
+                 * because the tower cannot move further in this direction anyway.
                  */
 
                 // empty field
@@ -283,12 +432,12 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
                     break;
                 }
                 // enemy tower with smaller or euqal size
-                else if (target_is_tower && target_owner != (player == 1) && (height >= tower_heights[target_index])) {
+                else if (target_is_tower && target_owner != (player == 1) && (height >= towerHeights[target_index])) {
                     moves.push_back({row, col, static_cast<uint8_t>(to_row), static_cast<uint8_t>(to_col), height});
                     break;
                 }
                 // enemy tower with greater size (no move)
-                else if (target_is_tower && target_owner != (player == 1) && (height < tower_heights[target_index])) {
+                else if (target_is_tower && target_owner != (player == 1) && (height < towerHeights[target_index])) {
                     break;
                 }
                 // own guard (no move)
@@ -313,8 +462,8 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     for(const auto& dir : directions)
     {
         // target field coordinates
-        const int8_t to_row = row + dir[0];
-        const int8_t to_col = col + dir[1];
+        const int to_row = row + dir[0];
+        const int to_col = col + dir[1];
 
         // check if target field is not in bounds
         if ( !(to_row >= 0 && to_row < 7 && to_col >= 0 && to_col < 7))
@@ -333,6 +482,41 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
     return moves;
 }
 
+bool Board::isCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool occupied = isOccupied(move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return occupied && enemyOwnsTarget;
+}
+
+bool Board::isTowerCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool tower = isBitSet(towers, move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return tower && enemyOwnsTarget;
+}
+
+bool Board::isGuardCapture(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the opponent
+    const bool guard = isBitSet(guards, move.to_row, move.to_col);
+    const bool enemyOwnsTarget = isBitSet(owner, move.to_row, move.to_col) != (player == 1);
+    return guard && enemyOwnsTarget;
+}
+
+
+
+bool Board::isStack(const Move& move, const uint8_t player) const {
+    // True if target square is occupied by the same player
+    const bool occupied = isOccupied(move.to_row, move.to_col);
+    const bool ownsTarget = isBitSet(owner, move.to_row, move.to_col) == (player == 1);
+    return occupied && ownsTarget;
+}
+
+bool Board::isQuiet(const Move &move, const uint8_t player) const {
+    return !isCapture(move, player) && !isStack(move, player);
+}
+
+
 /* check if the game is over
  0 = player 0 wins
  1 = player 1 wins
@@ -341,8 +525,7 @@ std::vector<Move> Board::getPossibleMoves(const uint8_t player) const
 uint8_t Board::isGameOver() const
 {
     // player 0s guard was captured
-    const Bitboard player0_guard = guards & ~owner;
-    if(!player0_guard) {
+    if(const Bitboard player0_guard = guards & ~owner; !player0_guard) {
         //std::cout << "Player 0s guard was captured." << std::endl;
         return 1; // player 1 wins
     }
@@ -374,8 +557,8 @@ void Board::doMove(const Move& move, const uint8_t player)
 
     if(move.height > 0) {
         const uint8_t fromIndex = move.from_row * 7 + move.from_col;
-        tower_heights[fromIndex] = tower_heights[fromIndex] - move.height;
-        if (tower_heights[fromIndex] == 0) {
+        towerHeights[fromIndex] = towerHeights[fromIndex] - move.height;
+        if (towerHeights[fromIndex] == 0) {
             clearBit(towers, move.from_row, move.from_col);
         }
         setTower(move.to_row, move.to_col, move.height, player);
@@ -404,8 +587,72 @@ void Board::clearBoard()
     towers = 0ULL;
     guards = 0ULL;
     owner = 0ULL;
-    tower_heights.fill(0);
+    towerHeights.fill(0);
 }
+
+
+// TODO: is this needed?
+// returns a string in FEN format
+std::string Board::toFEN() const
+{
+    std::string fen;
+
+    for (int row = 6; row >= 0; --row) 
+    { // FEN starts with row 7
+        int emptyCount = 0;
+
+        for (int col = 0; col < 7; ++col) 
+        {
+            if (isBitSet(guards, row, col)) 
+            {
+                // Guard (RG or BG)
+                if (emptyCount > 0) 
+                {
+                    fen += std::to_string(emptyCount);
+                    emptyCount = 0;
+                }
+                fen += (isBitSet(owner, row, col) ? "RG" : "BG");
+            } 
+            else if (isBitSet(towers, row, col)) 
+            {
+                const auto playerChars = "rb";
+                // Tower (r or b + height)
+                if (emptyCount > 0) 
+                {
+                    fen += std::to_string(emptyCount);
+                    emptyCount = 0;
+                }
+                fen += playerChars[isBitSet(owner, row, col) ? 1 : 0];
+                fen += std::to_string(towerHeights[row * 7 + col]);
+            } 
+            else 
+            {
+                // empty field
+                emptyCount++;
+            }
+        }
+
+        // add empty fields at the end of the row
+        if (emptyCount > 0) 
+        {
+            fen += std::to_string(emptyCount);
+        }
+
+        // end of line (except for the last row)
+        if (row > 0) 
+        {
+            fen += '/';
+        }
+    }
+
+    // TODO:
+    // Aktueller Spieler (0=Blau, 1=Rot) - hier einfach hartkodiert, falls nötig
+    fen += " b"; // oder " r", falls Spieler 1 am Zug ist (müsste im GameServer verwaltet werden)
+
+    return fen;
+}
+
+
 
 // parse FEN string and set the board accordingly
 void Board::parseFEN(const std::string& fen)
@@ -429,18 +676,18 @@ void Board::parseFEN(const std::string& fen)
                 col += empty_count;
             } else if (c == 'R' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
                 // red guard (player 0)
-                setGuard(6 - row, col, 1); // Zeile umkehren: row -> 6-row
+                setGuard(6 - row, col, 1); // reverse row: row -> 6-row
                 ++col;
                 ++i; // skip 'G'
             } else if (c == 'B' && i + 1 < row_str.length() && row_str[i + 1] == 'G') {
                 // blue guard (player 1)
-                setGuard(6 - row, col, 0); // Zeile umkehren: row -> 6-row
+                setGuard(6 - row, col, 0); // reverse row: row -> 6-row
                 ++col;
                 ++i; // skip 'G'
             } else if ((c == 'r' || c == 'b') && i + 1 < row_str.length() && std::isdigit(row_str[i + 1])) {
                 // tower (r for red, b for blue)
                 const uint8_t height = row_str[i + 1] - '0';
-                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // Zeile umkehren: row -> 6-row
+                setTower(6 - row, col, height, c == 'r' ? 1 : 0); // reverse row: row -> 6-row
                 ++col;
                 ++i;
             } else {
@@ -516,7 +763,7 @@ std::vector<Move> Board::parseMoves(const std::string& moves)
     return result;
 }
 
-BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
+BoardChange Board::doBoardChange(const Move& move, const uint8_t player)
 {
     BoardChange change{};
     change.move = move;
@@ -531,10 +778,11 @@ BoardChange Board::makeBoardChange(const Move& move, const uint8_t player)
             change.capturedGuard = true;
         } else {
             change.capturedTower = true;
-            change.captured_height = tower_heights[move.to_row * 7 + move.to_col];
+            change.captured_height = towerHeights[move.to_row * 7 + move.to_col];
         }
     }
     doMove(move, player);
+    incrementHash(move, player, change.capturedGuard, change.capturedTower, change.captured_height);
     return change;
 }
 
@@ -554,36 +802,66 @@ void Board::undoBoardChange(BoardChange& change) {
         setTower(change.move.from_row, change.move.from_col, change.captured_height, !change.player);
     }
 
-    // unreverse move for testing
+    decrementHash(change.move, change.player, change.capturedGuard, change.capturedTower, change.captured_height);
+
+    // unreverse move
     change.move.reverse();
 }
 
-int32_t Board::evaluate(uint8_t player) const
+
+int32_t Board::evaluate(const uint8_t player, const std::vector<Move> &playerMoves) const
 {
     int32_t score = 0;
     Bitboard player1Towers = towers & owner;
     Bitboard player0Towers = towers & ~owner;
+    Bitboard player1Guard = guards & owner;
+    Bitboard player0Guard = guards & ~owner;
 
+    const int guard0Index = __builtin_ctzll(player0Guard);
+    const int guard1Index = __builtin_ctzll(player1Guard);
+
+    // height units advantage
     // maximizing
     while (player1Towers)
     {
         const int index = __builtin_ctzll(player1Towers);
         player1Towers &= player1Towers - 1;
-        score += tower_heights[index] * 100; // 10 points per height
-    }
+        int height = towerHeights[index];
+        // +100 points per own height
+        // +20 points per height above 1 (to encourage stacking)
+        score += height * 100 + 20 * (height - 1);
 
+        // distance to guard
+        const int towerRow = index / 7, towerCol = index % 7;
+        const int guardRow = guard0Index / 7, guardCol = guard0Index % 7;
+        const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
+        score += (10 - dist) * 10 * height; // +10 per unit closer to guard, max +100
+    }
     // minimizing
     while (player0Towers)
     {
         const int index = __builtin_ctzll(player0Towers);
         player0Towers &= player0Towers - 1;
-        score -= tower_heights[index] * 100; // -10 points per enemy height
+        const int height = towerHeights[index];
+        score -= height * 100 + 20 * (height - 1)  ; // -100 points per enemy height
+
+        // distance to guard
+        const int towerRow = index / 7, towerCol = index % 7;
+        const int guardRow = guard1Index / 7, guardCol = guard1Index % 7;
+        const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
+        score -= (10 - dist) * 10 * height; // -10 per unit closer to guard, max -100
     }
 
     // bonus if player has more possible moves than enemy (mobility and center control)
-    const int player1MoveCount = getPossibleMoves(1).size()*10;
-    const int player0MoveCount = getPossibleMoves(0).size()*10;
+    const int player1MoveCount = (player ? playerMoves.size() : getPossibleMoves(1).size()) *10;
+    const int player0MoveCount = (!player ? playerMoves.size() : getPossibleMoves(0).size()) *10;
     score += player1MoveCount - player0MoveCount;
+
+    // Center Control (optimized with mask)
+    constexpr Bitboard centerMask = 0x00000001C38E0000ULL; // Rows 2–4, cols 2–4
+    score += __builtin_popcountll((player1Towers | player1Guard) & centerMask) * 20;
+    score -= __builtin_popcountll((player0Towers | player0Guard) & centerMask) * 20;
+
 
     return player ? score : -score; // return score for player 1, negative for player 0
 }
@@ -593,10 +871,6 @@ bool Board::operator==(const Board &other) const {
         (~owner && towers) == (~other.owner && other.towers) &&
         (owner && guards) == (other.owner && other.guards) &&
         (~owner && guards) == (~other.owner && other.guards) &&
-        std::equal(std::begin(tower_heights), std::end(tower_heights), std::begin(other.tower_heights));
+        std::equal(std::begin(towerHeights), std::end(towerHeights), std::begin(other.towerHeights));
 }
-
-
-
-
 

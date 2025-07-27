@@ -1,18 +1,27 @@
-cmake_minimum_required(VERSION 3.28)
+        cmake_minimum_required(VERSION 3.28)
 project(Master_AI)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(Master_AI
-        src/main.cpp
-        src/Board.cpp
-        src/MasterAI.cpp
-)
+# for .exe files
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-target_include_directories(Master_AI PRIVATE ${CMAKE_SOURCE_DIR}/include)
+set(BUILD_SHARED_LIBS OFF)
 
+if (MINGW)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static -static-libstdc++ -static-libgcc")
+endif()
+
+add_subdirectory(dependencies)
+add_subdirectory(src)
+
+# Include font_data.h in the executable
+#add_dependencies(Master_AI generate_font_data)
+
+##################
 # GoogleTest stuff
+##################
 
 include(FetchContent)
 FetchContent_Declare(
@@ -27,9 +36,9 @@ FetchContent_MakeAvailable(googletest)
 # Now simply link against gtest or gtest_main as needed. Eg
 add_executable(TestMaster_AI
         tests/TestBoard.cpp
-        src/Board.cpp
+        src/board/Board.cpp
         tests/TestMasterAI.cpp
-        src/MasterAI.cpp
+        src/ai/MasterAI.cpp
 )
 
 target_link_libraries(TestMaster_AI PRIVATE gtest gtest_main)

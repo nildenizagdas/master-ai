@@ -1,8 +1,13 @@
 #include <chrono>
 #include <iostream>
-#include "Board.hpp"
+
+#include "board/Board.hpp"
 #include "main.hpp"
-#include "MasterAI.hpp"
+
+#include <gameserver/Client.hpp>
+
+#include "gui/Gui.hpp"
+#include "ai/MasterAI.hpp"
 
 
 int main()
@@ -12,17 +17,30 @@ int main()
     // benchmarkRandom();
 
     // negamaxVsAlphabeta();
+
+    // alphaBetaCompareFeatures();
+
     // benchmarkEvaluate();
 
-    Board board;
+    Gui gui;
+    gui.run();
 
-    board.parseFEN("4BG2/2RG2r11/5b11/7/7/7/7");
-    board.print();
-    SearchResult result = searchBestMove(board, 0, 2000000, 1, 3);
-    Move bestMove = result.bestMove;
-    bestMove.print();
-    std::cout<< static_cast<int>(bestMove.to_row) << static_cast<int>(bestMove.to_col) << std::endl;
-    std::cout <<"Score: " << result.score << std::endl;
+    // Board board;
+    // std::atomic<uint8_t> clientPlayer = 2;
+    // std::atomic<uint8_t> currentPlayer = 2;
+    //
+    // client(board, clientPlayer, currentPlayer);
+
+    // Board board;
+    // board.parseFEN("2RG4/1b15/4r1r11/7/7/2r11r12/3BG3");
+    // board.print();
+    //
+    // SearchResult searchResult = searchBestMove(board, 1, 2400, 0, true, true, true, true);
+    // std::cout << "Best move: ";
+    // searchResult.bestMove.print();
+    // std::cout << "Score: " << searchResult.score << std::endl;
+
+
     return 0;
 }
 
@@ -33,29 +51,79 @@ void negamaxVsAlphabeta()
     board.print();
     std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
     std::cout << std::endl;
+
     std::cout << "Negamax:" << std::endl;
     auto start = std::chrono::high_resolution_clock::now();
     const SearchResult result = searchBestMove(board, 1, 6000, 1);
     auto end = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-    std::cout << "Bester Zug: ";
-    result.bestMove.print();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "Score: " << result.score << std::endl;
     std::cout << "Dauer: " << duration << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
     std::cout << std::endl;
-    std::cout << std::endl;
-    board.print();
 
     std::cout << "AlphaBeta:" << std::endl;
     start = std::chrono::high_resolution_clock::now();
     const SearchResult result2 = searchBestMove(board, 1, 600, 0);
     end = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-    std::cout << "Bester Zug: ";
-    result2.bestMove.print();
+    duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "Score: " << result2.score << std::endl;
     std::cout << "Dauer: " << duration << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result2.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result2.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result2.bestMove.print();
+    std::cout << std::endl;
 }
+
+void alphaBetaCompareFeatures()
+{
+    Board board;
+    board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
+    board.print();
+    std::cout << "Anzahl Zugmoeglichkeiten Spieler 1: " << board.getPossibleMoves(1).size() << std::endl;
+    std::cout << std::endl;
+
+
+    std::cout << "Alpha Beta:" << std::endl;
+    auto start = std::chrono::high_resolution_clock::now();
+    SearchResult result = searchBestMove(board, 1, 3000, 0);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Score: " << result.score << std::endl;
+    std::cout << "Dauer: " << duration.count() << "ms" << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << std::endl;
+
+    std::cout << "Alpha Beta mit Aspiration Windows:" << std::endl;
+    start = std::chrono::high_resolution_clock::now();
+    result = searchBestMove(board, 1, 3000, 0, true);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    std::cout << "Score: " << result.score << std::endl;
+    std::cout << "Dauer: " << duration.count() << "ms" << std::endl;
+    std::cout << "Nodes per depth:\n";
+    for (size_t d = 0; d < result.nodesPerDepth.size(); d++) {
+        std::cout << "Depth " << d << ": " << result.nodesPerDepth[d] << " nodes\n";
+    }
+    std::cout << "Bester Zug: ";
+    result.bestMove.print();
+    std::cout << std::endl;
+
+}
+
 
 void benchmarkEvaluate()
 {
@@ -65,7 +133,7 @@ void benchmarkEvaluate()
     auto start = std::chrono::high_resolution_clock::now();
 
     for(int i = 0; i < 10000; i++) {
-        score = board.evaluate(1);
+        score = board.evaluate(1, board.getPossibleMoves(1));
     }
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
@@ -74,7 +142,7 @@ void benchmarkEvaluate()
     board.parseFEN("3RG1r1r1/2r14/3r43/7/7/2b34/1b21BG1b21");
     start = std::chrono::high_resolution_clock::now();
     for(int i = 0; i < 10000; i++) {
-        score = board.evaluate(1);
+        score = board.evaluate(1, board.getPossibleMoves(1));
     }
     end = std::chrono::high_resolution_clock::now();
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
@@ -148,7 +216,7 @@ void benchmarkRandom()
     board.print();
 }
 
-void AIvsAI()
+void AIvsAIRandom()
 {
     Board board;{}
     Move move{};
@@ -177,3 +245,28 @@ void AIvsAI()
     }
 }
 
+void AIvsAI(Board& board, uint8_t& currentPlayer, std::stack<BoardChange>& changes, std::chrono::time_point<std::chrono::high_resolution_clock>& startTime, const std::chrono::milliseconds time, const std::chrono::milliseconds moveDelay)
+{
+    Move move{};
+    std::vector<Move> moves{};
+    int i = 0;
+    const std::chrono::milliseconds timePerMove = time / 50; // about 24 moves per game, so divide time by 24 to get time per move
+    Board boardCopy = board; // copy the board to avoid changing the original board
+
+    while (board.isGameOver() == 2 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime) < time)
+    {
+        std::chrono::milliseconds timeLeft = time - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+        move = searchBestMove(boardCopy, currentPlayer, std::min(timeLeft.count(),timePerMove.count())).bestMove;
+
+        changes.push(board.doBoardChange(move, currentPlayer));
+        currentPlayer = !currentPlayer;
+        i++;
+
+        if (moveDelay.count() > 0) {
+            std::chrono::milliseconds pausedDuration = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - startTime);
+            std::this_thread::sleep_for(moveDelay);
+            startTime = std::chrono::high_resolution_clock::now() - pausedDuration;
+        }
+        boardCopy = board;
+    }
+}
