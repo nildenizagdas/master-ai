@@ -838,7 +838,7 @@ int32_t Board::evaluate(const uint8_t player, const std::vector<Move> &playerMov
         const int towerRow = index / 7, towerCol = index % 7;
         const int guardRow = guard0Index / 7, guardCol = guard0Index % 7;
         const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
-        score += (10 - dist) * 10; // +10 per unit closer to guard, max +100
+        score += (10 - dist) * 10 * height; // +10 per unit closer to guard, max +100
     }
     // minimizing
     while (player0Towers)
@@ -852,7 +852,7 @@ int32_t Board::evaluate(const uint8_t player, const std::vector<Move> &playerMov
         const int towerRow = index / 7, towerCol = index % 7;
         const int guardRow = guard1Index / 7, guardCol = guard1Index % 7;
         const int dist = abs(towerRow - guardRow) + abs(towerCol - guardCol);
-        score -= (10 - dist) * 10; // -10 per unit closer to guard, max -100
+        score -= (10 - dist) * 10 * height; // -10 per unit closer to guard, max -100
     }
 
     // bonus if player has more possible moves than enemy (mobility and center control)
