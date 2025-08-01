@@ -13,3 +13,7 @@
 ## Build-Probleme:
 
 - cmake-build-debug Ordner löschen und CMake Projekt neuladen.
+
+## Executable: 
+
+- Pre-Compiled Versionen der KI für Windows und Linux im Executables Ordner.
