@@ -10,3 +10,6 @@
 - Variablen-, Funktionennamen, etc.: Klassennamen großgeschrieben, ansonsten camelCase
 - Kommentare auf Englisch und kurzgefasst
 
+## Executable: 
+
+- Pre-Compiled Versionen der KI für Windows und Linux im Executables Ordner
